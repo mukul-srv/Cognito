@@ -2,241 +2,241 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { spawn } = require('child_process');
-
 const path = require('path');
+const os = require('os');
 const rateLimit = require('express-rate-limit');
 const multer = require('multer');
 const fs = require('fs');
+const fsp = fs.promises;
 
 const app = express();
+const PORT = Number(process.env.PORT) || 3030;
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_CHILD_OUTPUT_BYTES = 2 * 1024 * 1024;
+const CHILD_TIMEOUT_MS = 90 * 1000;
+const uploadDirectory = path.join(os.tmpdir(), 'cognito-uploads');
+fs.mkdirSync(uploadDirectory, { recursive: true });
 
-const limiter = rateLimit({
+app.disable('x-powered-by');
+app.use(rateLimit({
   windowMs: 60 * 1000,
   max: 30,
-  message: { error: 'Too many requests, please try again later.' }
-});
-app.use(limiter);
-
-const upload = multer({ dest: 'uploads/' });
-
-// CORS -- whitelist local dev origins
-app.use(cors({
-  origin: [
-    'http://localhost:5173',
-    'http://localhost:5174',
-    'http://localhost:5175',
-    'http://localhost:4173',
-  ],
-  methods: ['GET', 'POST', 'OPTIONS'],
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many requests. Please try again later.' },
 }));
 
+const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:4173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Origin not allowed by CORS'));
+  },
+  methods: ['GET', 'POST', 'OPTIONS'],
+}));
 app.use(express.json({ limit: '2mb' }));
 
+const upload = multer({
+  dest: uploadDirectory,
+  limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
+  fileFilter(_req, file, callback) {
+    if (path.extname(file.originalname).toLowerCase() !== '.csv') {
+      return callback(new Error('Only CSV files are supported.'));
+    }
+    return callback(null, true);
+  },
+});
 
 const Groq = require('groq-sdk');
+const groq = process.env.GROQ_API_KEY ? new Groq({ apiKey: process.env.GROQ_API_KEY }) : null;
+const SYSTEM_PROMPT = 'You are Cognito, an AI study assistant built to help students learn effectively. Explain concepts clearly, give examples, and adapt to the student’s level. Use markdown when it helps. Be concise but thorough.';
 
-const GROQ_API_KEY = process.env.GROQ_API_KEY;
+app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }));
+app.get('/', (_req, res) => res.send('Cognito backend is running.'));
 
-if (!GROQ_API_KEY) {
-  console.error('CRITICAL: GROQ_API_KEY is not defined in .env');
-} else {
-  console.log(`Groq API Key loaded: ${GROQ_API_KEY.substring(0, 7)}...`);
+app.post('/api/chat', async (req, res) => {
+  if (!groq) return res.status(503).json({ error: 'Chat service is not configured.' });
+
+  const inputMessages = Array.isArray(req.body?.messages)
+    ? req.body.messages
+    : typeof req.body?.message === 'string'
+      ? [{ role: 'user', content: req.body.message }]
+      : null;
+
+  if (!inputMessages?.length || inputMessages.length > 20) {
+    return res.status(400).json({ error: 'Provide between 1 and 20 conversation messages.' });
+  }
+
+  const validMessages = inputMessages.every((message) =>
+    message && ['user', 'assistant'].includes(message.role) &&
+    typeof message.content === 'string' && message.content.trim().length > 0 &&
+    message.content.length <= 12000
+  );
+  if (!validMessages) {
+    return res.status(400).json({ error: 'Each message needs a valid role and non-empty content under 12,000 characters.' });
+  }
+
+  try {
+    const completion = await groq.chat.completions.create({
+      messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...inputMessages],
+      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    });
+    const reply = completion.choices[0]?.message?.content;
+    if (typeof reply !== 'string' || !reply.trim()) throw new Error('Provider returned an empty response');
+    return res.json({ reply });
+  } catch (error) {
+    console.error('Chat provider request failed:', error.message);
+    return res.status(502).json({ error: 'The chat service could not complete the request. Please try again.' });
+  }
+});
+
+function runPython(scriptName, args, onResult) {
+  const scriptPath = path.join(__dirname, scriptName);
+  const child = spawn(process.env.PYTHON_BIN || (process.platform === 'win32' ? 'python' : 'python3'), [scriptPath, ...args], {
+    env: process.env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let stdout = '';
+  let stderr = '';
+  let settled = false;
+  let outputExceeded = false;
+  const finish = (error, output) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timeout);
+    onResult(error, output, stderr);
+  };
+  const timeout = setTimeout(() => {
+    child.kill('SIGKILL');
+    finish(new Error('Processing timed out'));
+  }, CHILD_TIMEOUT_MS);
+
+  child.stdout.on('data', (chunk) => {
+    stdout += chunk.toString();
+    if (Buffer.byteLength(stdout) > MAX_CHILD_OUTPUT_BYTES) {
+      outputExceeded = true;
+      child.kill('SIGKILL');
+      finish(new Error('Processing output exceeded the allowed size'));
+    }
+  });
+  child.stderr.on('data', (chunk) => {
+    if (Buffer.byteLength(stderr) < 16 * 1024) stderr += chunk.toString();
+  });
+  child.on('error', (error) => finish(error));
+  child.on('close', (code) => {
+    if (settled || outputExceeded) return;
+    if (code !== 0) return finish(new Error('Processing failed'));
+    return finish(null, stdout);
+  });
 }
 
-const groq = new Groq({ apiKey: GROQ_API_KEY });
-
-const SYSTEM_PROMPT = `You are Cognito, an AI study assistant built to help students learn effectively. You explain concepts clearly, give examples, and adapt to the student's level. When appropriate, use markdown formatting (headers, bold, lists, code blocks) to structure your answers. Be concise but thorough.`;
-
-// ── Health check ─────────────────────────────────────────
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', uptime: process.uptime() });
-});
-
-app.get('/', (req, res) => {
-  res.send('Cognito backend is running.');
-});
-
-// ── Chat endpoint (Groq) ─────────────────────────
-app.post('/api/chat', async (req, res) => {
-  try {
-    // Support both old format { message } and new format { messages }
-    let conversationMessages;
-
-    if (req.body.messages && Array.isArray(req.body.messages)) {
-      conversationMessages = [
-        { role: 'system', content: SYSTEM_PROMPT },
-        ...req.body.messages,
-      ];
-    } else if (req.body.message) {
-      conversationMessages = [
-        { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: req.body.message },
-      ];
-    } else {
-      return res.status(400).json({ error: 'No message provided' });
-    }
-
-    console.log('Incoming Chat Request Body:', JSON.stringify(req.body, null, 2));
-
-    const chatCompletion = await groq.chat.completions.create({
-      messages: conversationMessages,
-      model: 'llama-3.3-70b-versatile',
-    });
-    
-    const reply = chatCompletion.choices[0]?.message?.content;
-
-    if (!reply) {
-      throw new Error('Groq API returned no content');
-    }
-
-    res.json({ reply });
-  } catch (err) {
-    console.error('Chat error full details:', err);
-    res.status(500).json({ 
-      error: `Chat failed: ${err.message}`,
-      details: err.response?.data || err.stack 
-    });
-  }
-});
-
-// ── File Analysis endpoint ──────────────────────────────
-app.post('/api/analyze/upload', upload.single('file'), (req, res) => {
-  if (!req.file) {
-    return res.status(400).json({ error: 'No file uploaded' });
-  }
-
-  const filePath = req.file.path;
-  const analyzeFilePath = path.join(__dirname, 'analyzer_api.py');
-  
-  const pythonProcess = spawn('python', [analyzeFilePath, filePath], {
-    env: { ...process.env },
-  });
-
-  let result = '';
-  let error = '';
-
-  pythonProcess.stdout.on('data', (data) => {
-    result += data.toString();
-  });
-
-  pythonProcess.stderr.on('data', (data) => {
-    error += data.toString();
-  });
-
-  pythonProcess.on('close', (code) => {
-    if (error) console.warn('Python stderr (analyze):', error);
-    
-    // Clean up file
-    fs.unlink(filePath, (err) => {
-      if (err) console.error('Failed to delete temp file:', err);
-    });
-
-    if (code !== 0) {
-      return res.status(500).json({ error: error || 'Failed to run analysis' });
-    }
-
-    try {
-      const parsed = JSON.parse(result.trim());
-      return res.json({
-        fileName: req.file.originalname,
-        fileType: req.file.mimetype,
-        fileSize: req.file.size,
-        analysis1: parsed.weak_topics,
-      });
-    } catch (e) {
-      return res.status(500).json({ error: 'Invalid JSON returned from script' });
-    }
-  });
-});
-
-// ── Video Recommendation endpoint ───────────────────────
-app.post('/api/recommend', (req, res) => {
-  const { topic } = req.body;
-  if (!topic) {
-    return res.status(400).json({ error: 'No topic provided' });
-  }
-
-  const filePath = path.join(__dirname, 'recommender_api.py');
-  const py = spawn('python', [filePath, topic], {
-    env: { ...process.env },
-  });
-
-  let out = '';
-  let errOut = '';
-
-  py.stdout.on('data', (d) => (out += d.toString()));
-  py.stderr.on('data', (d) => (errOut += d.toString()));
-
-  py.on('close', (code) => {
-    if (errOut) console.warn('Python stderr (recommend):', errOut);
-
-    if (code !== 0) {
-      return res.status(500).json({ error: 'Failed to run recommender' });
-    }
-
-    try {
-      const json = JSON.parse(out);
-      res.json(json);
-    } catch (err) {
-      console.error('Failed to parse recommend output:', out);
-      res.status(500).json({ error: 'Recommender returned invalid response.' });
-    }
-  });
-});
-
-// ── Video Summarization endpoint ────────────────────────
-app.post('/api/summarize', (req, res) => {
-  const { videoUrl } = req.body;
-  if (!videoUrl) {
-    return res.status(400).json({ error: 'No video URL provided' });
-  }
-
-  const filePath = path.join(__dirname, 'summarizer_api.py');
-  const py = spawn('python', [filePath, videoUrl], {
-    env: { ...process.env },
-  });
-
-  let out = '';
-  let errOut = '';
-
-  py.stdout.on('data', (d) => (out += d.toString()));
-  py.stderr.on('data', (d) => (errOut += d.toString()));
-
-  py.on('close', (code) => {
-    if (errOut) console.warn('Python stderr (summarize):', errOut);
-
-    if (code !== 0) {
-      return res.status(500).json({ error: 'Summarizer process failed. Check your GOOGLE_API_KEY.' });
-    }
-
-    try {
-      const json = JSON.parse(out);
-      if (json.error) {
-        return res.status(500).json({ error: json.error });
+app.post('/api/analyze/upload', (req, res) => {
+  upload.single('file')(req, res, (uploadError) => {
+    if (uploadError) {
+      if (uploadError instanceof multer.MulterError && uploadError.code === 'LIMIT_FILE_SIZE') {
+        return res.status(413).json({ error: 'CSV files must be 10 MB or smaller.' });
       }
-      res.json({ summary: json.summary, title: json.title || null });
-    } catch (err) {
-      console.error('Failed to parse summarize output:', out);
-      res.status(500).json({ error: 'Summarizer returned invalid JSON.' });
+      return res.status(400).json({ error: uploadError.message || 'Invalid upload.' });
+    }
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded.' });
+
+    const temporaryPath = req.file.path;
+    runPython('analyzer_api.py', [temporaryPath], async (error, output, stderr) => {
+      try {
+        await fsp.unlink(temporaryPath);
+      } catch (cleanupError) {
+        if (cleanupError.code !== 'ENOENT') console.warn('Could not remove temporary upload:', cleanupError.message);
+      }
+      if (error) {
+        console.error('CSV analysis failed:', error.message, stderr);
+        return res.status(422).json({ error: error.message === 'Processing timed out' ? 'CSV analysis timed out.' : 'Could not analyze this CSV. Check the required columns and data.' });
+      }
+      try {
+        const parsed = JSON.parse(output.trim());
+        return res.json({ fileName: path.basename(req.file.originalname), fileType: req.file.mimetype, fileSize: req.file.size, analysis1: parsed.weak_topics || [] });
+      } catch (_parseError) {
+        console.error('CSV analysis returned invalid JSON.');
+        return res.status(502).json({ error: 'Analysis returned an invalid response.' });
+      }
+    });
+  });
+});
+
+app.post('/api/recommend', (req, res) => {
+  const topic = req.body?.topic;
+  if (typeof topic !== 'string' || !topic.trim() || topic.length > 200) {
+    return res.status(400).json({ error: 'Provide a topic between 1 and 200 characters.' });
+  }
+  runPython('recommender_api.py', [topic.trim()], (error, output, stderr) => {
+    if (error) {
+      console.error('Video recommendation failed:', error.message, stderr);
+      return res.status(502).json({ error: 'Could not retrieve video recommendations.' });
+    }
+    try {
+      return res.json(JSON.parse(output.trim()));
+    } catch (_parseError) {
+      console.error('Video recommender returned invalid JSON.');
+      return res.status(502).json({ error: 'Video recommendations returned an invalid response.' });
     }
   });
 });
 
-const PORT = process.env.PORT || 3030;
+app.post('/api/summarize', (req, res) => {
+  const videoUrl = req.body?.videoUrl;
+  if (typeof videoUrl !== 'string' || videoUrl.length > 2048) {
+    return res.status(400).json({ error: 'Provide a valid YouTube video URL.' });
+  }
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(videoUrl);
+  } catch (_error) {
+    return res.status(400).json({ error: 'Provide a valid YouTube video URL.' });
+  }
+  const allowedHosts = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtube-nocookie.com']);
+  if (!['http:', 'https:'].includes(parsedUrl.protocol) || !allowedHosts.has(parsedUrl.hostname.toLowerCase())) {
+    return res.status(400).json({ error: 'Only YouTube video URLs are supported.' });
+  }
+  runPython('summarizer_api.py', [parsedUrl.toString()], (error, output, stderr) => {
+    if (error) {
+      console.error('Video summarization failed:', error.message, stderr);
+      return res.status(502).json({ error: error.message === 'Processing timed out' ? 'Video summarization timed out.' : 'Could not summarize this video. Check that captions are available.' });
+    }
+    try {
+      const result = JSON.parse(output.trim());
+      if (result.error) return res.status(422).json({ error: result.error });
+      if (typeof result.summary !== 'string' || !result.summary.trim()) throw new Error('Missing summary');
+      return res.json({ summary: result.summary, title: result.title || null });
+    } catch (_parseError) {
+      console.error('Summarizer returned invalid JSON.');
+      return res.status(502).json({ error: 'Summarizer returned an invalid response.' });
+    }
+  });
+});
+
+app.use((error, _req, res, _next) => {
+  if (error?.type === 'entity.too.large') return res.status(413).json({ error: 'Request body is too large.' });
+  if (error?.message === 'Origin not allowed by CORS') return res.status(403).json({ error: 'Origin not allowed.' });
+  console.error('Unhandled request error:', error.message);
+  return res.status(500).json({ error: 'Unexpected server error.' });
+});
+
 const server = app.listen(PORT, () => console.log(`Cognito backend listening on port ${PORT}`));
 
-process.on('uncaughtException', (err) => {
-  console.error('UNCAUGHT EXCEPTION:', err);
+function shutdown(signal) {
+  console.log(`${signal} received; closing server.`);
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(1), 10_000).unref();
+}
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('uncaughtException', (error) => {
+  console.error('Uncaught exception:', error);
   process.exit(1);
 });
-
-process.on('unhandledRejection', (reason, promise) => {
-  console.error('UNHANDLED REJECTION:', reason);
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled rejection:', reason);
+  process.exit(1);
 });
-
-process.on('exit', (code) => {
-  console.log(`Process exited with code: ${code}`);
-});
-
-// Keep-alive to prevent event loop from emptying
-setInterval(() => {}, 1000 * 60 * 60);
