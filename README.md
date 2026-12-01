@@ -69,7 +69,7 @@ Study history and library data are stored in the browser’s local storage. They
 ### Requirements
 
 - Node.js 20.9 or newer
-- Python 3.9 or newer for CSV analysis and Python-backed video features
+- Python 3.11 or newer for CSV analysis and Python-backed video features
 
 ### 1. Install dependencies
 
@@ -115,15 +115,16 @@ GOOGLE_API_KEY=your-gemini-key
 
 PORT=3030
 CORS_ORIGINS=http://localhost:5173,http://localhost:4173
-GROQ_MODEL=llama-3.3-70b-versatile
-GEMINI_MODEL=models/gemini-flash-latest
+GROQ_MODEL=openai/gpt-oss-120b
+GROQ_VISION_MODEL=qwen/qwen3.8-27b
+GEMINI_MODEL=gemini-3.8-flash
 # Optional: explicitly enable provider-backed AI/video calls on localhost.
 # COGNITO_ENABLE_LOCAL_AI=true
 # Optional when Python is not available on PATH:
 # PYTHON_BIN=C:\Python312\python.exe
 ```
 
-Local provider calls stay disabled by default, even if provider variables exist in `backend/.env`. To use local AI/video integrations, uncomment `COGNITO_ENABLE_LOCAL_AI=true`. The CSV analyzer is local Python processing and does not need that opt-in. The frontend demo always uses `http://localhost:3030` and disables Cloudinary uploads in development.
+Local provider calls stay disabled by default, even if provider variables exist in `backend/.env`. To use local AI/video integrations, set `COGNITO_ENABLE_LOCAL_AI=true`. The CSV analyzer is local Python processing and does not need that opt-in. The frontend demo always uses `http://localhost:3030` and disables Cloudinary uploads in development.
 
 For chat attachments, configure a Cloudinary unsigned upload preset in `frontend/.env`:
 
