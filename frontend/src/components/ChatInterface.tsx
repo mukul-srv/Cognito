@@ -30,9 +30,13 @@ const ChatInterface: React.FC = () => {
     'Give me 3 analogies and one mnemonic.',
   ];
 
+  const previousMessageCount = useRef(messages.length);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isTyping]);
+    if (messages.length > previousMessageCount.current || isTyping) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+    previousMessageCount.current = messages.length;
+  }, [messages.length, isTyping]);
 
   const handleSendMessage = async (attachment?: Message['attachment']) => {
     if (!input.trim() && !attachment) return;
@@ -239,6 +243,7 @@ const ChatInterface: React.FC = () => {
               <span className="material-symbols-outlined">mic</span>
             </button>
             <button
+              aria-label="Send message"
               className="luminescent-button ml-2 flex items-center justify-center rounded-full p-3 disabled:cursor-not-allowed disabled:opacity-50"
               onClick={handleSendMessage}
               disabled={!input.trim()}

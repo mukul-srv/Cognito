@@ -25,8 +25,8 @@ const FocusPopup: React.FC = () => {
   });
 
   useEffect(() => {
-    document.documentElement.classList.add('dark');
-    document.documentElement.classList.remove('light');
+    document.documentElement.classList.remove('dark');
+    document.documentElement.classList.add('light');
 
     return () => {
       document.documentElement.classList.remove('light');
@@ -37,28 +37,28 @@ const FocusPopup: React.FC = () => {
   const canResume = !timer.isRunning && secondsLeft > 0;
 
   return (
-    <div className="flex min-h-screen items-center justify-center overflow-hidden bg-background p-4 text-on-surface">
-      <div className="w-full max-w-sm rounded-[28px] border border-outline/70 bg-surface/85 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.28)] backdrop-blur-[28px]">
+    <div className="flex min-h-screen items-center justify-center overflow-hidden bg-swiss-bg p-4 text-swiss-ink">
+      <div className="w-full max-w-sm border-2 border-swiss-ink bg-white p-6">
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-on-surface-variant">
+            <p className="mono-label">
               Focus Popup
             </p>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight">{phaseLabel}</h1>
           </div>
           <button
             onClick={() => window.close()}
-            className="rounded-full border border-outline/70 p-2 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
+            className="swiss-btn-muted p-2"
             aria-label="Close popup"
           >
             <span className="material-symbols-outlined text-[18px]">close</span>
           </button>
         </div>
 
-        <div className="rounded-[24px] border border-outline/60 bg-surface-container-low/70 p-5 text-center">
-          <div className="mx-auto mb-5 flex h-32 w-32 items-center justify-center rounded-full border border-outline/60 bg-surface-container shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+        <div className="border border-swiss-ink bg-swiss-bg p-5 text-center">
+          <div className="mx-auto mb-5 flex h-32 w-32 items-center justify-center rounded-full border-2 border-swiss-ink bg-white">
             <div>
-              <p className="text-xs uppercase tracking-[0.24em] text-on-surface-variant">{timer.phase}</p>
+              <p className="mono-label">{timer.phase}</p>
               <p className="mt-2 text-4xl font-semibold tracking-tight">{timerLabel}</p>
             </div>
           </div>
@@ -84,19 +84,19 @@ const FocusPopup: React.FC = () => {
               }
             }}
             disabled={!canResume}
-            className="rounded-2xl border border-outline/60 bg-surface-container-low px-3 py-3 text-sm font-medium text-on-surface transition disabled:cursor-not-allowed disabled:opacity-50"
+            className="swiss-btn px-3 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
             Resume
           </button>
           <button
             onClick={pause}
-            className="rounded-2xl border border-outline/60 bg-surface-container-low px-3 py-3 text-sm font-medium text-on-surface transition hover:bg-surface-container"
+            className="swiss-btn px-3 py-3 text-sm"
           >
             Pause
           </button>
           <button
             onClick={reset}
-            className="rounded-2xl bg-theme-gradient px-3 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(70,72,212,0.28)]"
+            className="swiss-btn-primary px-3 py-3 text-sm"
           >
             Reset
           </button>

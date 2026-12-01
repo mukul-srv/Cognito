@@ -59,13 +59,13 @@ const WELCOME_MESSAGE: Message = {
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [activeTool, setActiveTool] = useState<ToolType>('brainstorm');
-  const [isDarkMode] = useState<boolean>(true);
+  const [isDarkMode] = useState<boolean>(false);
 
   useEffect(() => {
     const html = document.documentElement;
-    html.classList.add('dark');
-    html.classList.remove('light');
-    localStorage.setItem('cognito_theme', 'dark');
+    html.classList.remove('dark');
+    html.classList.add('light');
+    localStorage.setItem('cognito_theme', 'light');
   }, [isDarkMode]);
 
   const toggleTheme = () => {};

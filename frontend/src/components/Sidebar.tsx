@@ -1,40 +1,27 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { useUser, useClerk } from '@clerk/clerk-react';
-
+import { useNavigate } from 'react-router-dom';
 import { ToolType } from '../types';
+import {
+  MessageSquare,
+  Timer,
+  FileText,
+  Youtube,
+  Film,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+} from 'lucide-react';
 
-interface SidebarItemProps {
-  iconName: string;
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}
-
-const SidebarItem: React.FC<SidebarItemProps> = ({ iconName, label, active, onClick }) => {
-  if (active) {
-    return (
-      <button
-        aria-label={label}
-        className="flex w-full items-center gap-4 rounded-[22px] bg-primary/14 p-4 text-primary shadow-[0_12px_28px_rgba(99,102,241,0.18)] transition-all duration-300"
-        onClick={onClick}
-      >
-        <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>{iconName}</span>
-        {label}
-      </button>
-    );
-  }
-  return (
-    <button
-      aria-label={label}
-      className="flex w-full items-center gap-4 rounded-[22px] p-4 text-on-surface-variant transition-colors duration-300 hover:bg-surface-container hover:text-on-surface"
-      onClick={onClick}
-    >
-      <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0" }}>{iconName}</span>
-      {label}
-    </button>
-  );
-};
+const NAV_ITEMS: { tool: ToolType; icon: React.ReactNode; label: string; num: string }[] = [
+  { tool: 'brainstorm',         num: '01', icon: <MessageSquare size={16} />, label: 'AI Brainstorm' },
+  { tool: 'focus-flow',         num: '02', icon: <Timer size={16} />,         label: 'Focus Flow' },
+  { tool: 'analyzer',           num: '03', icon: <FileText size={16} />,      label: 'File Analyzer' },
+  { tool: 'video-recommender',  num: '04', icon: <Youtube size={16} />,       label: 'Video Recommender' },
+  { tool: 'summarizer',         num: '05', icon: <Film size={16} />,          label: 'Video Summarizer' },
+  { tool: 'library-sync',       num: '06', icon: <RefreshCw size={16} />,     label: 'Sync Library' },
+];
 
 interface SidebarProps {
   onNavigate?: () => void;
@@ -44,12 +31,7 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ onNavigate, collapsed = false, onToggleCollapse }) => {
   const { activeTool, setActiveTool } = useApp();
-  const { user, isLoaded } = useUser();
-  const { signOut } = useClerk();
-
-  if (!isLoaded) return null;
-
-  const showProfile = !!user;
+  const navigate = useNavigate();
 
   const handleToolChange = (tool: ToolType) => {
     setActiveTool(tool);
@@ -60,107 +42,95 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, collapsed = false, onTogg
     <nav
       role="navigation"
       aria-label="Main Navigation"
-      className={`glass-panel z-20 flex h-full flex-col gap-2 rounded-[34px] border border-outline/55 px-5 py-6 shadow-[0_24px_60px_rgba(0,0,0,0.16)] transition-all duration-300 ${collapsed ? 'w-24' : 'w-[296px]'}`}
+      className="flex h-full flex-col bg-white transition-[width] duration-200"
+      style={{
+        width: collapsed ? 68 : 232,
+        flexShrink: 0,
+        borderRight: '2px solid #141414',
+      }}
     >
-      <div className={`mb-4 flex ${collapsed ? 'justify-center' : 'justify-end'}`}>
+      {/* Collapse toggle */}
+      <div
+        className="flex items-center justify-between px-4 py-4"
+        style={{ borderBottom: '2px solid #141414' }}
+      >
+        {!collapsed && (
+          <span
+            className="mono-label"
+            style={{ color: '#5C5C58', letterSpacing: '0.1em' }}
+          >
+            Tools
+          </span>
+        )}
         {onToggleCollapse && (
           <button
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             onClick={onToggleCollapse}
-            className="rounded-full border border-outline/60 bg-surface-container-low/70 p-2 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
+            className="rounded p-1 text-swiss-muted transition-colors hover:bg-swiss-bg hover:text-swiss-ink"
           >
-            <span className="material-symbols-outlined text-[20px]">
-              {collapsed ? 'chevron_right' : 'chevron_left'}
-            </span>
+            {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
         )}
       </div>
 
-      {/* User Profile Block (3.4) */}
-      {showProfile && !collapsed && (
-        <div className="glass-card mb-6 flex flex-col gap-3 rounded-[24px] p-4">
-          <div className="flex items-center gap-4">
-            {user.imageUrl ? (
-              <img src={user.imageUrl} alt={user.fullName || 'User'} className="w-10 h-10 rounded-full object-cover border border-indigo-500/30 flex-shrink-0" />
-            ) : (
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary-container text-on-surface">
-                <span className="text-white font-bold text-sm">{(user.fullName || user.primaryEmailAddress?.emailAddress || 'U').charAt(0).toUpperCase()}</span>
-              </div>
-            )}
-            <div className="flex-1 min-w-0 overflow-hidden text-left">
-              <h3 className="truncate text-sm font-semibold text-on-surface">{user.fullName || 'Student'}</h3>
-              <p className="truncate text-xs text-on-surface-variant">{user.primaryEmailAddress?.emailAddress}</p>
-            </div>
-          </div>
-          <button
-            onClick={() => signOut()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-error/10 py-2 text-xs font-medium text-error transition-colors hover:bg-error/20"
-          >
-            <span className="material-symbols-outlined text-[18px]">logout</span>
-            Logout
-          </button>
-        </div>
-      )}
-      {/* Collapsed: show avatar only */}
-      {showProfile && collapsed && (
-        <div className="mb-4 flex flex-col items-center gap-2">
-          {user.imageUrl ? (
-            <img src={user.imageUrl} alt={user.fullName || 'User'} className="w-10 h-10 rounded-full object-cover border border-indigo-500/30" />
-          ) : (
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-container text-on-surface">
-              <span className="text-on-surface font-bold text-sm">{(user.fullName || user.primaryEmailAddress?.emailAddress || 'U').charAt(0).toUpperCase()}</span>
-            </div>
-          )}
-          <button
-            onClick={() => signOut()}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-error/10 text-error hover:bg-error/20"
-            title="Logout"
-          >
-            <span className="material-symbols-outlined text-[16px]">logout</span>
-          </button>
-        </div>
-      )}
-
-      {/* Navigation Links */}
-      <div className="flex flex-col gap-2 flex-grow">
-        {collapsed ? (
-          // Collapsed: icon-only buttons
-          <>
-            {[
-              { tool: 'brainstorm' as ToolType, icon: 'psychology', label: 'AI Brainstorm' },
-              { tool: 'focus-flow' as ToolType, icon: 'timer', label: 'Focus Flow' },
-              { tool: 'analyzer' as ToolType, icon: 'description', label: 'File Analyzer' },
-              { tool: 'video-recommender' as ToolType, icon: 'smart_display', label: 'Video Recommender' },
-              { tool: 'summarizer' as ToolType, icon: 'movie', label: 'Video Summarizer' },
-              { tool: 'library-sync' as ToolType, icon: 'sync', label: 'Sync Your Library' },
-            ].map(({ tool, icon, label }) => (
-              <button
-                key={tool}
-                aria-label={label}
-                title={label}
-                onClick={() => handleToolChange(tool)}
-                className={`flex items-center justify-center rounded-[20px] p-4 transition-all duration-300 ${activeTool === tool
-                  ? 'bg-primary/14 text-primary shadow-[0_10px_24px_rgba(99,102,241,0.16)]'
-                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
-                  }`}
+      {/* Nav items */}
+      <div className="flex flex-1 flex-col overflow-y-auto">
+        {NAV_ITEMS.map(({ tool, icon, label, num }) => {
+          const isActive = activeTool === tool;
+          return (
+            <button
+              key={tool}
+              aria-label={label}
+              title={collapsed ? label : undefined}
+              onClick={() => handleToolChange(tool)}
+              className={`flex min-h-12 w-full items-center gap-3 py-3 text-left transition-colors hover:bg-swiss-bg ${collapsed ? 'justify-center px-0' : 'px-4'}`}
+              style={{
+                background: isActive ? '#141414' : 'transparent',
+                color: isActive ? '#FFFFFF' : '#5C5C58',
+                borderBottom: '1px solid #D4D3CD',
+                textAlign: 'left',
+              }}
+            >
+              {!collapsed && <span
+                className="font-mono text-xs font-bold leading-none flex-shrink-0"
+                style={{
+                  color: isActive ? '#DF3821' : '#5C5C58',
+                  width: 20,
+                  letterSpacing: '0.04em',
+                }}
               >
-                <span className="material-symbols-outlined" style={{ fontVariationSettings: activeTool === tool ? "'FILL' 1" : "'FILL' 0" }}>{icon}</span>
-              </button>
-            ))}
-          </>
-        ) : (
-          // Expanded: full labels
-          <>
-            <SidebarItem iconName="psychology" label="AI Brainstorm" active={activeTool === 'brainstorm'} onClick={() => handleToolChange('brainstorm')} />
-            <SidebarItem iconName="timer" label="Focus Flow" active={activeTool === 'focus-flow'} onClick={() => handleToolChange('focus-flow')} />
-            <SidebarItem iconName="description" label="File Analyzer" active={activeTool === 'analyzer'} onClick={() => handleToolChange('analyzer')} />
-            <SidebarItem iconName="smart_display" label="Video Recommender" active={activeTool === 'video-recommender'} onClick={() => handleToolChange('video-recommender')} />
-            <SidebarItem iconName="movie" label="Video Summarizer" active={activeTool === 'summarizer'} onClick={() => handleToolChange('summarizer')} />
-            <SidebarItem iconName="sync" label="Sync Your Library" active={activeTool === 'library-sync'} onClick={() => handleToolChange('library-sync')} />
-          </>
-        )}
+                {num}
+              </span>}
+              {!collapsed && (
+                <>
+                  <span className="flex-shrink-0">{icon}</span>
+                  <span className="min-w-0 text-[13px] font-semibold leading-tight tracking-tight">
+                    {label}
+                  </span>
+                </>
+              )}
+              {collapsed && (
+                <span className="flex-shrink-0">{icon}</span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
+      {/* Logout at bottom */}
+      <button
+        onClick={() => navigate('/')}
+        className="flex w-full items-center gap-3 px-4 py-4 text-swiss-muted transition-colors hover:bg-swiss-bg hover:text-swiss-ink"
+        style={{ borderTop: '2px solid #141414' }}
+        aria-label="Log out"
+      >
+        <LogOut size={16} className="flex-shrink-0" />
+        {!collapsed && (
+          <span className="text-[13px] font-semibold uppercase tracking-widest">
+            Logout
+          </span>
+        )}
+      </button>
     </nav>
   );
 };

@@ -1,6 +1,8 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import WorkspaceSwitcher from './WorkspaceSwitcher';
+import { LogOut, Menu, Timer } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 
 interface AppShellHeaderProps {
   subtitle: string;
@@ -15,33 +17,65 @@ const AppShellHeader: React.FC<AppShellHeaderProps> = ({
   onLogout,
   onOpenSidebar,
 }) => {
+  const { setActiveTool } = useApp();
+  const navigate = useNavigate();
   return (
-    <header className="sticky top-0 z-40 border-b border-outline/60 bg-surface/72 px-5 py-4 backdrop-blur-[30px] shadow-[0_10px_28px_rgba(0,0,0,0.12)] md:px-8">
-      <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-4">
+    <header
+      style={{ borderBottom: '2px solid #141414' }}
+      className="relative z-40 shrink-0 bg-white px-4 py-3 md:px-8"
+    >
+      <div className="mx-auto flex w-full max-w-[1380px] items-center gap-3 md:gap-5">
+        {/* Left: hamburger (mobile) + wordmark */}
         <div className="flex items-center gap-3">
-          {onOpenSidebar ? (
+          {onOpenSidebar && (
             <button
               aria-label="Open sidebar menu"
-              className="rounded-full p-2 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface md:hidden"
+              className="rounded p-1.5 text-swiss-muted transition-colors hover:bg-swiss-bg hover:text-swiss-ink md:hidden"
               onClick={onOpenSidebar}
             >
-              <span className="material-symbols-outlined">menu</span>
+              <Menu size={20} />
             </button>
-          ) : null}
+          )}
           <Link to="/dashboard" className="min-w-0">
-            <p className="luminescent-text inline-block text-xl font-extrabold tracking-tight">Cognito</p>
-            <p className="truncate text-xs uppercase tracking-[0.22em] text-on-surface-variant">{subtitle}</p>
+            <p
+              className="font-black tracking-tight text-swiss-ink"
+              style={{ fontSize: 20, letterSpacing: '-0.045em' }}
+            >
+              Cognito
+            </p>
+            <p
+              className="mono-label truncate"
+              style={{ color: '#5C5C58' }}
+            >
+              {subtitle}
+            </p>
           </Link>
         </div>
-        <div className="hidden md:block">
+
+        {/* Center: workspace switcher (desktop) */}
+        <div className="min-w-0 flex-1 overflow-x-auto">
           <WorkspaceSwitcher active={active} />
         </div>
-        <button
-          onClick={onLogout}
-          className="rounded-full border border-outline/70 bg-surface-container-low/80 px-4 py-2 text-sm font-medium text-on-surface transition-colors hover:bg-surface-container"
-        >
-          Logout
-        </button>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            onClick={() => {
+              setActiveTool('focus-flow');
+              if (active === 'dashboard') navigate('/library');
+            }}
+            className="swiss-btn-muted flex items-center gap-2 px-3 py-2"
+            aria-label="Open focus timer"
+          >
+            <Timer size={14} /> <span className="hidden sm:inline">Focus</span>
+          </button>
+          <button
+            onClick={onLogout}
+            className="swiss-btn-muted flex items-center gap-2 px-3 py-2"
+            aria-label="Log out"
+          >
+            <LogOut size={14} /> <span className="hidden sm:inline">Logout</span>
+          </button>
+        </div>
       </div>
     </header>
   );
