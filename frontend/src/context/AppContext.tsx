@@ -82,6 +82,16 @@ const persist = (key: string, value: unknown) => {
   }
 };
 
+const mergeUnique = <T,>(current: T[], incoming: T[], keyOf: (value: T) => string): T[] => {
+  const keys = new Set(current.map(keyOf));
+  return [...current, ...incoming.filter((item) => {
+    const key = keyOf(item);
+    if (keys.has(key)) return false;
+    keys.add(key);
+    return true;
+  })];
+};
+
 const isMessage = (value: unknown): value is Message => {
   if (!isRecord(value)) return false;
   const date = asDate(value.timestamp);
@@ -288,11 +298,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return;
     }
 
-    setMessages((prev) => [...prev, ...normalizedMessages]);
-    setAnalysisResults((prev) => [...prev, ...normalizedAnalysisResults]);
-    setVideoRecommendations((prev) => [...prev, ...(payload.data.videoRecommendations || [])]);
-    setVideoSummaries((prev) => [...prev, ...normalizedVideoSummaries]);
-    setFocusSessions((prev) => [...normalizedFocusSessions, ...prev]);
+    setMessages((prev) => mergeUnique(prev, normalizedMessages, (item) => item.id));
+    setAnalysisResults((prev) => mergeUnique(prev, normalizedAnalysisResults, (item) => item.id));
+    setVideoRecommendations((prev) => mergeUnique(prev, payload.data.videoRecommendations || [], (item) => `${item.topic}\0${item.subtopic}`));
+    setVideoSummaries((prev) => mergeUnique(prev, normalizedVideoSummaries, (item) => item.id));
+    setFocusSessions((prev) => mergeUnique(normalizedFocusSessions, prev, (item) => item.id));
     setLastLibrarySyncAtState(new Date());
   };
 

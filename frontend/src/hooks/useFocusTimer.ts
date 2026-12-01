@@ -58,6 +58,16 @@ export const readFocusTimerState = (namespace = 'demo'): FocusTimerState => {
 
   try {
     const parsed = JSON.parse(raw) as Partial<FocusTimerState>;
+    if (
+      typeof parsed.task !== 'string' ||
+      !Number.isFinite(parsed.focusMinutes) || (parsed.focusMinutes ?? 0) <= 0 ||
+      !Number.isFinite(parsed.breakMinutes) || (parsed.breakMinutes ?? 0) < 0 ||
+      (parsed.phase !== 'focus' && parsed.phase !== 'break') ||
+      typeof parsed.isRunning !== 'boolean' ||
+      !Number.isFinite(parsed.remainingSeconds) || (parsed.remainingSeconds ?? -1) < 0 ||
+      (parsed.phaseEndsAt !== null && parsed.phaseEndsAt !== undefined && !Number.isFinite(parsed.phaseEndsAt)) ||
+      !Number.isInteger(parsed.completedCycles) || (parsed.completedCycles ?? -1) < 0
+    ) return DEFAULT_STATE;
     return {
       ...DEFAULT_STATE,
       ...parsed,
