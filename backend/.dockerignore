@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+node_modules
+uploads/*
+!uploads/.gitkeep
+__pycache__
+*.py[cod]

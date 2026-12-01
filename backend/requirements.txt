@@ -1,5 +1,5 @@
 youtube_transcript_api
-google-generativeai
+google-genai
 python-dotenv
 pandas
 requests

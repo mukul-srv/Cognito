@@ -11,5 +11,8 @@ dist/
 **/node_modules
 .env
 .DS_Store
+/.claude/
 backend/uploads/*
 !backend/uploads/.gitkeep
+**/__pycache__/
+*.py[cod]
