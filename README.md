@@ -1,33 +1,84 @@
-# Cognito
+<div align="center">
 
-Cognito is a browser based study workspace. It combines an AI chat tutor, CSV performance analysis, YouTube recommendations and summaries, a focus timer, and a local study library. The frontend is a React 18 and TypeScript app built with Vite. The API is an Express service that calls Groq and runs Python tools for data analysis and YouTube features.
+# COGNITO
 
-## Features
+### A calmer workspace for focused learning.
 
-- **Study chat:** sends recent conversation messages to Groq. Optional chat attachments are uploaded directly to Cloudinary when upload settings are configured.
-- **Performance analysis:** accepts CSV files with `Topic`, `Correct` (`0` or `1`), and `Time_Taken` (seconds) columns. A topic is flagged when its accuracy is below 60% and its average response time is over 80 seconds.
-- **Video recommendations:** ranks the bundled `backend/ai.csv` topic catalog with TF-IDF, then searches YouTube for matching subtopics.
-- **Video summaries:** fetches a YouTube transcript and asks Gemini to produce a study summary. Videos must have an available transcript.
-- **Focus timer and library:** stores chat history and study data in browser local storage. The library can export and restore a backup.
+A Swiss Index inspired study desk for asking better questions, finding knowledge gaps, discovering lessons, and keeping your work in one place.
 
-The current app does not require a sign-in. Browser storage is local to that browser profile and is not synced between devices. Do not treat it as a multi-user service.
+[Explore the app](#the-workspace) · [Run the open demo](#local-demo-no-login) · [Configure production](#production-deployment-login-required)
 
-## Requirements
+<br />
 
-- Node.js 18 or newer
-- Python 3.9 or newer
-- API keys for the features you plan to use: Groq for chat, YouTube Data API for recommendations, and Google Gemini for summaries
+![React](https://img.shields.io/badge/React-18-202020?style=flat-square&logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-202020?style=flat-square&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-202020?style=flat-square&logo=vite&logoColor=white)
 
-## Local setup
+</div>
 
-Install frontend dependencies:
+---
+
+## The workspace
+
+Cognito brings the small rituals of studying into one practical workspace. The interface uses a warm paper canvas, precise rules, red index markers, and compact typography to make each tool feel part of the same desk.
+
+<div align="center">
+
+| **01 — Start here** | **02 — Your workspace** |
+|:---:|:---:|
+| ![Cognito landing page](docs/screenshots/landing.png) | ![Cognito dashboard](docs/screenshots/dashboard.png) |
+| Landing page | Dashboard |
+
+<br />
+
+### Study tools, kept together
+
+![Cognito study workspace](docs/screenshots/study-workspace.png)
+
+Study workspace — AI Brainstorm
+
+</div>
+
+## What you can do
+
+| Tool | Use it to |
+|---|---|
+| **AI Brainstorm** | Ask questions and work through ideas with a study assistant. |
+| **File Analyzer** | Review a CSV of topic accuracy and time spent to spot areas to revisit. |
+| **Video Recommender** | Find YouTube lessons related to a topic in the bundled study catalog. |
+| **Video Summarizer** | Turn a YouTube video with an available transcript into revision notes. |
+| **Focus Flow** | Set a study intention and run a focus timer. |
+| **Library** | Browse saved study material and export or restore a local backup. |
+
+Study history and library data are stored in the browser’s local storage. They are specific to that browser profile and are not synced across devices.
+
+## Choose the right server
+
+| | **Local demo** | **Production site** |
+|---|---|---|
+| Start URL | `http://localhost:5173` | The URL assigned by your deployment host |
+| Sign in | **Not required.** Vite development mode opens the workspace directly. | **Required.** Clerk sign-in protects dashboard, library, focus routes, and API actions. |
+| Clerk key | Not needed | `VITE_CLERK_PUBLISHABLE_KEY` is required to build and run the frontend |
+| Provider-backed tools | Disabled by default; explicit local opt-in required | Require a deployed backend and provider keys |
+| Data storage | Browser local storage | Browser local storage |
+
+> **No production hostname is configured in this repository.** The production URL is the domain assigned to your frontend deployment. Add that origin to the backend’s `CORS_ORIGINS` setting.
+
+## Local demo, no login
+
+### Requirements
+
+- Node.js 20.9 or newer
+- Python 3.9 or newer for CSV analysis and Python-backed video features
+
+### 1. Install dependencies
 
 ```sh
 cd frontend
 npm ci
 ```
 
-Install backend dependencies:
+If you want to run the API too, install its Node and Python packages:
 
 ```sh
 cd ../backend
@@ -35,50 +86,129 @@ npm ci
 python -m pip install -r requirements.txt
 ```
 
-Create `backend/.env`:
+### 2. Start the frontend
+
+```sh
+cd ../frontend
+npm run dev
+```
+
+Open **http://localhost:5173**. This local Vite development server is permanently configured as an open UX demo: no login, signup, Clerk account, or API key is needed to explore the interface.
+
+### 3. Optional: start the API
+
+In another terminal:
+
+```sh
+cd backend
+npm start
+```
+
+The API listens on **http://localhost:3030** by default. Check it at [http://localhost:3030/health](http://localhost:3030/health). Without provider keys, AI and video actions return a configuration error; the rest of the interface remains available for UX testing.
+
+Create `backend/.env` to enable providers:
 
 ```dotenv
-GROQ_API_KEY=...
-YOUTUBE_API_KEY=...
-GOOGLE_API_KEY=...
-# Optional configuration
+GROQ_API_KEY=your-groq-key
+YOUTUBE_API_KEY=your-youtube-data-api-key
+GOOGLE_API_KEY=your-gemini-key
+
 PORT=3030
 CORS_ORIGINS=http://localhost:5173,http://localhost:4173
 GROQ_MODEL=llama-3.3-70b-versatile
 GEMINI_MODEL=models/gemini-flash-latest
-# Set this if Python is not available as `python` (or `python3` on Unix)
+# Optional: explicitly enable provider-backed AI/video calls on localhost.
+# COGNITO_ENABLE_LOCAL_AI=true
+# Optional when Python is not available on PATH:
 # PYTHON_BIN=C:\Python312\python.exe
 ```
 
-Create `frontend/.env` when using the frontend against a remote API or enabling chat attachments:
+Local provider calls stay disabled by default, even if provider variables exist in `backend/.env`. To use local AI/video integrations, uncomment `COGNITO_ENABLE_LOCAL_AI=true`. The CSV analyzer is local Python processing and does not need that opt-in. The frontend demo always uses `http://localhost:3030` and disables Cloudinary uploads in development.
+
+For chat attachments, configure a Cloudinary unsigned upload preset in `frontend/.env`:
 
 ```dotenv
-VITE_API_BASE_URL=http://localhost:3030
-VITE_CLOUDINARY_CLOUD_NAME=...
-VITE_CLOUDINARY_UPLOAD_PRESET=...
+VITE_CLOUDINARY_CLOUD_NAME=your-cloud-name
+VITE_CLOUDINARY_UPLOAD_PRESET=your-unsigned-upload-preset
 ```
 
-Start the backend and frontend in separate terminals:
+## Production deployment, login required
+
+Production builds use Clerk. Configure the production frontend environment before building:
+
+```dotenv
+VITE_CLERK_PUBLISHABLE_KEY=pk_live_your-clerk-publishable-key
+VITE_API_BASE_URL=https://your-api-host.example
+VITE_CLOUDINARY_CLOUD_NAME=your-cloud-name
+VITE_CLOUDINARY_UPLOAD_PRESET=your-unsigned-upload-preset
+```
+
+Then build and serve the static output from `frontend/dist`:
 
 ```sh
-# Terminal 1
-cd backend
-npm start
-
-# Terminal 2
 cd frontend
-npm run dev
+npm ci
+npm run build
 ```
 
-Open `http://localhost:5173`. `GET /health` returns the API health status.
+Set the production frontend domain in Clerk’s allowed origins and redirect URLs. Configure the API deployment with its provider keys and a comma-separated `CORS_ORIGINS` containing the production frontend origin. The backend defaults to port `3030` when run as a Node service. Use the actual URLs supplied by your frontend and API hosts in the environment variables; this repository does not assume a hosting provider or domain.
 
-## API
+Set these variables on the **production API** deployment as well:
 
-| Method and path | Purpose |
-| --- | --- |
-| `POST /api/chat` | Chat using `{ "message": "..." }` or `{ "messages": [{ "role": "user", "content": "..." }] }` |
-| `POST /api/analyze/upload` | Analyze one CSV multipart upload using the `file` field |
-| `POST /api/recommend` | Recommend videos using `{ "topic": "..." }` |
-| `POST /api/summarize` | Summarize using `{ "videoUrl": "https://www.youtube.com/watch?v=..." }` |
+```dotenv
+NODE_ENV=production
+CLERK_PUBLISHABLE_KEY=pk_live_your-clerk-publishable-key
+CLERK_SECRET_KEY=sk_live_your-clerk-secret-key
+GROQ_API_KEY=your-groq-key
+YOUTUBE_API_KEY=your-youtube-data-api-key
+GOOGLE_API_KEY=your-gemini-key
+CORS_ORIGINS=https://your-production-frontend.example
+```
 
-The API applies request rate limits, limits uploads to 10 MB, limits JSON bodies to 2 MB, and bounds Python task time and output. Set `CORS_ORIGINS` to the comma separated list of trusted frontend origins for deployment.
+Production API routes reject requests without a valid Clerk session token. `/health` remains public for deployment health checks. The local API stays open when run with the default development environment, so the no-login Vite demo can be explored without Clerk credentials. Configure your frontend host to serve `frontend/dist` and rewrite unknown app paths (such as `/dashboard`) to `index.html` for client-side routing.
+
+The API includes a Dockerfile with Node.js and the Python runtime needed by its study tools. Build and run it from the repository root with a local, untracked `backend/.env.production` containing the production API variables:
+
+```sh
+docker build -t cognito-api ./backend
+docker run --env-file backend/.env.production -p 3030:3030 cognito-api
+```
+
+Keep the frontend and API on their respective deployment URLs; put the API URL in `VITE_API_BASE_URL` before building the frontend.
+
+To inspect a production build locally, run `npm run preview` after configuring a Clerk publishable key. Vite preview runs the production build, so it **does require sign-in**.
+
+## API reference
+
+| Method | Route | Purpose |
+|---|---|---|
+| `GET` | `/health` | API health and uptime |
+| `POST` | `/api/chat` | Chat with `{ "message": "..." }` or a `messages` array |
+| `POST` | `/api/analyze/upload` | Analyze one CSV upload using multipart field `file` |
+| `POST` | `/api/recommend` | Recommend videos for `{ "topic": "..." }` |
+| `POST` | `/api/summarize` | Summarize `{ "videoUrl": "https://www.youtube.com/watch?v=..." }` |
+
+CSV files need `Topic`, `Correct` (`0` or `1`), and `Time_Taken` (seconds) columns. Uploads are limited to 10 MB. The API also applies request rate limits and bounds request body size and Python task output and runtime.
+
+## Project map
+
+```text
+.
+├── backend/              Express API and Python study tools
+├── docs/screenshots/     README screenshots of the app
+└── frontend/             React, TypeScript, Vite application
+    ├── src/components/   Shared workspace UI
+    ├── src/pages/        Landing, dashboard, library and focus views
+    └── src/tools/         Study tools
+```
+
+## Useful commands
+
+```sh
+# From frontend/
+npm run dev       # Open local demo at localhost:5173, no login
+npm run build     # Create Clerk-gated production build in dist/
+npm run preview   # Preview production build; sign-in is required
+npm run lint      # Run ESLint
+npm run typecheck # Check TypeScript types
+```
