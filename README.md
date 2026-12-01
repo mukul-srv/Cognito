@@ -1,84 +1,84 @@
-# Cognito 🧠
+# Cognito
 
-<p align="center">
-  <img src="cognito_banner.png" alt="Cognito Banner" width="800">
-</p>
+Cognito is a browser based study workspace. It combines an AI chat tutor, CSV performance analysis, YouTube recommendations and summaries, a focus timer, and a local study library. The frontend is a React 18 and TypeScript app built with Vite. The API is an Express service that calls Groq and runs Python tools for data analysis and YouTube features.
 
-Cognito is an elite AI-powered study companion designed to transform the learning experience. By combining conversational intelligence, data-driven performance analysis, and automated video processing, Cognito provides students with a unified mission control for academic success. 🚀
+## Features
 
-## 🎨 Design Philosophy
+- **Study chat:** sends recent conversation messages to Groq. Optional chat attachments are uploaded directly to Cloudinary when upload settings are configured.
+- **Performance analysis:** accepts CSV files with `Topic`, `Correct` (`0` or `1`), and `Time_Taken` (seconds) columns. A topic is flagged when its accuracy is below 60% and its average response time is over 80 seconds.
+- **Video recommendations:** ranks the bundled `backend/ai.csv` topic catalog with TF-IDF, then searches YouTube for matching subtopics.
+- **Video summaries:** fetches a YouTube transcript and asks Gemini to produce a study summary. Videos must have an available transcript.
+- **Focus timer and library:** stores chat history and study data in browser local storage. The library can export and restore a backup.
 
-The application utilizes a **Premium Solarpunk Dark** aesthetic:
-* 🌑 **Surfaces**: Deep Charcoal and Zinc with Glassmorphism effects
-* 🔮 **Accents**: Luminous Indigo-to-Orchid gradients
-* 🪟 **Visuals**: Translucent glass-card layers with backdrop-blur (40px)
-* 🌊 **Animations**: Framer Motion powered transitions and micro-interactions
-* 📐 **Typography**: Modern Inter typeface for maximum readability
+The current app does not require a sign-in. Browser storage is local to that browser profile and is not synced between devices. Do not treat it as a multi-user service.
 
-## 📈 System Implementation Status
+## Requirements
 
-### ✅ Completed Phases
-* 🏗️ **Phase 1: Foundation** - Migration to a modern React + Vite + Tailwind CSS architecture.
-* 🔐 **Phase 2: Authentication** - Full Auth0 integration with protected routes and user profile management.
-* 💬 **Phase 3: Intelligence** - Llama 3.3 powered chat with session context, Markdown rendering, and Export-to-Markdown.
-* 📊 **Phase 4: Analysis Engine** - Multer-based CSV performance analyzer with persistence and cross-tool navigation.
-* 🎥 **Phase 5: Video Suite** - Automated YouTube discovery and Gemini 1.5 Pro powered summarization.
-* 🌓 **Phase 6: Personalization** - Dark/Light theme engine with persistent state and collapsible sidebar.
-* 📱 **Phase 7: Accessibility** - Mobile-responsive layout, ARIA-optimized components, and keyboard shortcuts.
+- Node.js 18 or newer
+- Python 3.9 or newer
+- API keys for the features you plan to use: Groq for chat, YouTube Data API for recommendations, and Google Gemini for summaries
 
-## ✨ Current Features
+## Local setup
 
-* 💬 **AI Chat Tutor**: Conversational assistant with memory, Socratic questioning, and Markdown support.
-* 📊 **Performance Analyzer**: Upload CSV test results to identify weak topics. Now with "Recommend Videos" deep-linking.
-* 🎥 **Video Recommender**: Discovery Grid for YouTube content based on identified weak topics or manual search.
-* 📝 **Video Summarizer**: Extract key concepts and core insights from long lectures in seconds.
-* 💾 **Persistent State**: All your messages, analysis results, and summaries stay saved in your browser.
-* 🌗 **Theme Toggle**: Switch between the signature Dark mode and a high-fidelity Light mode.
-* ⌨️ **Power User Shortcuts**: `Ctrl+1-4` for navigation, `Ctrl+N` for new chat, and more.
+Install frontend dependencies:
 
-## ⚙️ Technical Architecture
+```sh
+cd frontend
+npm ci
+```
 
-### 💻 Tech Stack
-* **Frontend**: React 18, Vite, Tailwind CSS, Framer Motion, Auth0
-* **Backend**: Node.js, Express, Multer
-* **AI Engines**: Together.ai (Llama 3.3), Google Gemini 1.5 Pro
-* **Analysis**: Python 3 (Pandas, Scikit-learn)
+Install backend dependencies:
 
-### 📊 API Interface
-| Endpoint | Method | Description |
-| :--- | :--- | :--- |
-| `/api/chat` | `POST` | AI chat with session history context |
-| `/api/analyze/upload` | `POST` | Multer-based CSV processing for performance analysis |
-| `/api/recommend` | `POST` | YouTube video discovery engine |
-| `/api/summarize` | `POST` | Gemini-powered video summarization |
+```sh
+cd ../backend
+npm ci
+python -m pip install -r requirements.txt
+```
 
-## 🚀 Local Development
+Create `backend/.env`:
 
-1. **Clone the repository and install dependencies**:
-   ```bash
-   # Frontend
-   cd frontend
-   npm install
+```dotenv
+GROQ_API_KEY=...
+YOUTUBE_API_KEY=...
+GOOGLE_API_KEY=...
+# Optional configuration
+PORT=3030
+CORS_ORIGINS=http://localhost:5173,http://localhost:4173
+GROQ_MODEL=llama-3.3-70b-versatile
+GEMINI_MODEL=models/gemini-flash-latest
+# Set this if Python is not available as `python` (or `python3` on Unix)
+# PYTHON_BIN=C:\Python312\python.exe
+```
 
-   # Backend
-   cd ../backend
-   npm install
-   pip install -r requirements.txt
-   ```
+Create `frontend/.env` when using the frontend against a remote API or enabling chat attachments:
 
-2. **Configure Environment Variables**:
-   Create a `.env` file in `frontend/` and `backend/`.
-   - **Frontend**: `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_API_BASE_URL`
-   - **Backend**: `TOGETHER_API_KEY`, `GOOGLE_API_KEY`, `YOUTUBE_API_KEY`
+```dotenv
+VITE_API_BASE_URL=http://localhost:3030
+VITE_CLOUDINARY_CLOUD_NAME=...
+VITE_CLOUDINARY_UPLOAD_PRESET=...
+```
 
-3. **Start the application**:
-   ```bash
-   # Terminal 1 (Backend)
-   npm start
+Start the backend and frontend in separate terminals:
 
-   # Terminal 2 (Frontend)
-   npm run dev
-   ```
+```sh
+# Terminal 1
+cd backend
+npm start
 
-4. **Access the App**:
-   Navigate to `http://localhost:5173`.
+# Terminal 2
+cd frontend
+npm run dev
+```
+
+Open `http://localhost:5173`. `GET /health` returns the API health status.
+
+## API
+
+| Method and path | Purpose |
+| --- | --- |
+| `POST /api/chat` | Chat using `{ "message": "..." }` or `{ "messages": [{ "role": "user", "content": "..." }] }` |
+| `POST /api/analyze/upload` | Analyze one CSV multipart upload using the `file` field |
+| `POST /api/recommend` | Recommend videos using `{ "topic": "..." }` |
+| `POST /api/summarize` | Summarize using `{ "videoUrl": "https://www.youtube.com/watch?v=..." }` |
+
+The API applies request rate limits, limits uploads to 10 MB, limits JSON bodies to 2 MB, and bounds Python task time and output. Set `CORS_ORIGINS` to the comma separated list of trusted frontend origins for deployment.

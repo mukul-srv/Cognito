@@ -1,35 +1,35 @@
 import pandas as pd
-from collections import defaultdict
+
+REQUIRED_COLUMNS = ('Topic', 'Correct', 'Time_Taken')
+WEAK_ACCURACY_THRESHOLD = 0.6
+SLOW_RESPONSE_SECONDS = 80
+
 
 def analyze_student(df):
-    # Ensure required columns exist
-    required_cols = ['Topic', 'Correct', 'Time_Taken']
-    for col in required_cols:
-        if col not in df.columns:
-            return []
+    missing_columns = [column for column in REQUIRED_COLUMNS if column not in df.columns]
+    if missing_columns:
+        raise ValueError(f"CSV is missing required columns: {', '.join(missing_columns)}")
 
-    topic_stats = defaultdict(lambda: {"total": 0, "correct": 0, "time": 0})
+    data = df.loc[:, list(REQUIRED_COLUMNS)].copy()
+    data['Topic'] = data['Topic'].astype('string').str.strip()
+    data['Correct'] = pd.to_numeric(data['Correct'], errors='coerce')
+    data['Time_Taken'] = pd.to_numeric(data['Time_Taken'], errors='coerce')
+    valid = (
+        data['Topic'].notna() & data['Topic'].ne('') &
+        data['Correct'].isin((0, 1)) &
+        data['Time_Taken'].notna() & data['Time_Taken'].ge(0)
+    )
+    data = data.loc[valid]
+    if data.empty:
+        raise ValueError('CSV contains no valid rows. Correct must be 0 or 1 and Time_Taken must be non-negative.')
 
-    for _, row in df.iterrows():
-        try:
-            topic = str(row['Topic'])
-            correct = int(row['Correct'])
-            time_taken = float(row['Time_Taken'])
-
-            topic_stats[topic]['total'] += 1
-            topic_stats[topic]['correct'] += correct
-            topic_stats[topic]['time'] += time_taken
-        except (ValueError, TypeError):
-            continue
-
-    weak_topics = []
-    for topic, stats in topic_stats.items():
-        if stats['total'] == 0: continue
-        accuracy = stats['correct'] / stats['total']
-        avg_time = stats['time'] / stats['total']
-        
-        # Criteria for weak topics
-        if accuracy < 0.6 and avg_time > 80:
-            weak_topics.append(topic)
-
-    return weak_topics
+    topic_stats = data.groupby('Topic').agg(
+        total=('Correct', 'size'),
+        correct=('Correct', 'sum'),
+        average_time=('Time_Taken', 'mean'),
+    )
+    weak_topics = topic_stats.loc[
+        (topic_stats['correct'] / topic_stats['total'] < WEAK_ACCURACY_THRESHOLD) &
+        (topic_stats['average_time'] > SLOW_RESPONSE_SECONDS)
+    ]
+    return weak_topics.index.tolist()
