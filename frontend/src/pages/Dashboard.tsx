@@ -17,7 +17,7 @@ const Dashboard: React.FC = () => {
   }, [analysisResults.length, focusSessions.length, messages.length, videoRecommendations]);
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-swiss-bg text-swiss-ink">
+    <div className="flex h-screen flex-col overflow-hidden text-swiss-ink">
       <AppShellHeader subtitle="Your study overview" active="dashboard" onLogout={() => window.location.assign('/')} />
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-[1380px] px-5 py-6 md:px-8 md:py-8">

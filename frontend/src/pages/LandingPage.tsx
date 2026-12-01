@@ -41,7 +41,7 @@ const FEATURES = [
 
 const LandingPage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-swiss-bg text-swiss-ink">
+    <div className="min-h-screen text-swiss-ink">
       {/* ── Sticky header ─────────────────────────────────────────────── */}
       <header
         className="sticky top-0 z-40 bg-swiss-bg px-6 py-3 md:px-10"

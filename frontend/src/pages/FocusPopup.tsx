@@ -37,7 +37,7 @@ const FocusPopup: React.FC = () => {
   const canResume = !timer.isRunning && secondsLeft > 0;
 
   return (
-    <div className="flex min-h-screen items-center justify-center overflow-hidden bg-swiss-bg p-4 text-swiss-ink">
+    <div className="flex min-h-screen items-center justify-center overflow-hidden p-4 text-swiss-ink">
       <div className="w-full max-w-sm border-2 border-swiss-ink bg-white p-6">
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>

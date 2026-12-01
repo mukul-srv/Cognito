@@ -11,7 +11,7 @@ const Library: React.FC = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
-    <div className="relative h-screen overflow-hidden bg-swiss-bg text-swiss-ink">
+    <div className="relative h-screen overflow-hidden text-swiss-ink">
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/35 md:hidden"
