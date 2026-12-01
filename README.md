@@ -104,9 +104,9 @@ cd backend
 npm start
 ```
 
-The API listens on **http://localhost:3030** by default. Check it at [http://localhost:3030/health](http://localhost:3030/health). Without provider keys, AI and video actions return a configuration error; the rest of the interface remains available for UX testing.
+The API listens on **http://localhost:3030** by default. Check it at [http://localhost:3030/health](http://localhost:3030/health). Provider-backed AI and video actions stay disabled in local development unless you opt in; the interface and local CSV analyzer remain available for UX testing.
 
-Create `backend/.env` to enable providers:
+Create `backend/.env` for optional local provider configuration (provider calls remain disabled unless you opt in):
 
 ```dotenv
 GROQ_API_KEY=your-groq-key
@@ -125,6 +125,8 @@ GEMINI_MODEL=gemini-3.8-flash
 ```
 
 Local provider calls stay disabled by default, even if provider variables exist in `backend/.env`. To use local AI/video integrations, set `COGNITO_ENABLE_LOCAL_AI=true`. The CSV analyzer is local Python processing and does not need that opt-in. The frontend demo always uses `http://localhost:3030` and disables Cloudinary uploads in development.
+
+For a concise setup and deployment checklist, see the [development guide](docs/development.md).
 
 For chat attachments, configure a Cloudinary unsigned upload preset in `frontend/.env`:
 

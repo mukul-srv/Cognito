@@ -4,7 +4,7 @@
 
 Install Node.js 20.9 or newer and Python 3.11 or newer. In `frontend/`, run `npm ci`. In `backend/`, run `npm ci` and `python -m pip install -r requirements.txt`.
 
-Copy `frontend/.env.example` to `frontend/.env` and `backend/.env.example` to `backend/.env`. Add Groq, YouTube Data API, and Google Gemini keys for the features you need. Run `npm start` from `backend/`, then `npm run dev` from `frontend/`. Local Vite development runs as an unauthenticated demo; provider-backed routes are disabled unless `COGNITO_ENABLE_LOCAL_AI=true`. API auth is enforced when the backend runs with `NODE_ENV=production`.
+Copy `frontend/.env.example` to `frontend/.env` and `backend/.env.example` to `backend/.env`. Add Groq, YouTube Data API, and Google Gemini keys for the features you need. Run `npm start` from `backend/`, then `npm run dev` from `frontend/`. Local Vite development runs as an unauthenticated demo; provider-backed routes are disabled unless `COGNITO_ENABLE_LOCAL_AI=true`. API auth is enforced when `NODE_ENV=production` or when deployed on Vercel.
 
 ## Production configuration
 
