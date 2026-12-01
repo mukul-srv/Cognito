@@ -2,6 +2,15 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, MessageSquare, FileText, Film, RefreshCw } from 'lucide-react';
 import ScrollReveal from '../components/ScrollReveal';
+import { SignInButton, SignUpButton } from '@clerk/clerk-react';
+import { DEMO_MODE } from '../config/auth';
+
+const WorkspaceAction: React.FC<React.PropsWithChildren<{ className: string; signUp?: boolean }>> = ({ children, className, signUp = false }) => {
+  if (DEMO_MODE) return <Link to="/dashboard" className={className}>{children}</Link>;
+  return signUp
+    ? <SignUpButton mode="modal"><button className={className}>{children}</button></SignUpButton>
+    : <SignInButton mode="modal"><button className={className}>{children}</button></SignInButton>;
+};
 
 const FEATURES = [
   {
@@ -25,14 +34,12 @@ const FEATURES = [
   {
     num: '04',
     icon: <RefreshCw size={20} />,
-    title: 'Library Sync',
+    title: 'Backup & Restore',
     desc: 'Back up and restore every learning artifact — chat threads, analyses, summaries, focus sessions.',
   },
 ];
 
 const LandingPage: React.FC = () => {
-  const enterWorkspace = '/dashboard';
-
   return (
     <div className="min-h-screen bg-swiss-bg text-swiss-ink">
       {/* ── Sticky header ─────────────────────────────────────────────── */}
@@ -67,7 +74,8 @@ const LandingPage: React.FC = () => {
           </nav>
 
           <div className="flex items-center gap-3">
-            <Link to={enterWorkspace} className="swiss-btn-primary inline-flex items-center gap-2 px-5 py-2">Open workspace <ArrowRight size={13} /></Link>
+            {!DEMO_MODE && <SignInButton mode="modal"><button className="swiss-btn-muted px-4 py-2">Log in</button></SignInButton>}
+            <WorkspaceAction signUp className="swiss-btn-primary inline-flex items-center gap-2 px-5 py-2">{DEMO_MODE ? 'Open workspace' : 'Start free'} <ArrowRight size={13} /></WorkspaceAction>
           </div>
         </div>
       </header>
@@ -104,7 +112,7 @@ const LandingPage: React.FC = () => {
             </p>
 
             <div className="mt-10 flex flex-wrap gap-3">
-              <Link to={enterWorkspace} className="swiss-btn-primary inline-flex items-center gap-2 px-7 py-3 text-[13px]">Enter Cognito <ArrowRight size={14} /></Link>
+              <WorkspaceAction signUp className="swiss-btn-primary inline-flex items-center gap-2 px-7 py-3 text-[13px]">{DEMO_MODE ? 'Enter Cognito' : 'Start studying'} <ArrowRight size={14} /></WorkspaceAction>
               <a
                 href="#features"
                 className="swiss-btn px-7 py-3 text-[13px]"
@@ -168,10 +176,10 @@ const LandingPage: React.FC = () => {
           {FEATURES.map((f) => (
             <div
               key={f.num}
-              className="flex flex-col gap-4 bg-white p-8"
+              className="landing-feature-card flex flex-col gap-4 bg-white p-8"
             >
               <div className="flex items-center justify-between">
-                <span className="text-swiss-red">{f.icon}</span>
+                <span className="landing-feature-icon text-swiss-red">{f.icon}</span>
                 <span
                   className="font-mono text-xs font-bold text-swiss-muted"
                   style={{ letterSpacing: '0.08em' }}
@@ -214,7 +222,7 @@ const LandingPage: React.FC = () => {
               to useful practice. Light theme, clean grid, purposeful detail.
             </p>
             <div className="mt-8">
-              <Link to="/dashboard" className="swiss-btn-primary inline-flex items-center gap-2 px-7 py-3 text-[13px]">Continue to Dashboard <ArrowRight size={14} /></Link>
+              <WorkspaceAction className="swiss-btn-primary inline-flex items-center gap-2 px-7 py-3 text-[13px]">{DEMO_MODE ? 'Continue to Dashboard' : 'Log in to continue'} <ArrowRight size={14} /></WorkspaceAction>
             </div>
           </div>
 

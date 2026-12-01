@@ -3,6 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import WorkspaceSwitcher from './WorkspaceSwitcher';
 import { LogOut, Menu, Timer } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useClerk } from '@clerk/clerk-react';
+import { DEMO_MODE } from '../config/auth';
+
+const ProductionLogout: React.FC = () => {
+  const { signOut } = useClerk();
+  return <button onClick={() => signOut({ redirectUrl: '/' })} className="swiss-btn-muted flex items-center gap-2 px-3 py-2" aria-label="Log out"><LogOut size={14} /><span className="hidden sm:inline">Logout</span></button>;
+};
 
 interface AppShellHeaderProps {
   subtitle: string;
@@ -68,13 +75,13 @@ const AppShellHeader: React.FC<AppShellHeaderProps> = ({
           >
             <Timer size={14} /> <span className="hidden sm:inline">Focus</span>
           </button>
-          <button
+          {DEMO_MODE ? <button
             onClick={onLogout}
             className="swiss-btn-muted flex items-center gap-2 px-3 py-2"
             aria-label="Log out"
           >
             <LogOut size={14} /> <span className="hidden sm:inline">Logout</span>
-          </button>
+          </button> : <ProductionLogout />}
         </div>
       </div>
     </header>

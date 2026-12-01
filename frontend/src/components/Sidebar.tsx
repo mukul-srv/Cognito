@@ -1,6 +1,8 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
+import { useClerk } from '@clerk/clerk-react';
+import { DEMO_MODE } from '../config/auth';
 import { ToolType } from '../types';
 import {
   MessageSquare,
@@ -20,8 +22,13 @@ const NAV_ITEMS: { tool: ToolType; icon: React.ReactNode; label: string; num: st
   { tool: 'analyzer',           num: '03', icon: <FileText size={16} />,      label: 'File Analyzer' },
   { tool: 'video-recommender',  num: '04', icon: <Youtube size={16} />,       label: 'Video Recommender' },
   { tool: 'summarizer',         num: '05', icon: <Film size={16} />,          label: 'Video Summarizer' },
-  { tool: 'library-sync',       num: '06', icon: <RefreshCw size={16} />,     label: 'Sync Library' },
+  { tool: 'library-sync',       num: '06', icon: <RefreshCw size={16} />,     label: 'Backup & Restore' },
 ];
+
+const ProductionLogout: React.FC<{ collapsed: boolean }> = ({ collapsed }) => {
+  const { signOut } = useClerk();
+  return <button onClick={() => signOut({ redirectUrl: '/' })} className="flex min-h-11 w-full items-center gap-3 px-4 py-4 text-swiss-muted transition-colors hover:bg-swiss-bg hover:text-swiss-ink" style={{ borderTop: '2px solid #141414' }} aria-label="Log out"><LogOut size={16} className="flex-shrink-0" />{!collapsed && <span className="text-[13px] font-semibold uppercase tracking-widest">Log out</span>}</button>;
+};
 
 interface SidebarProps {
   onNavigate?: () => void;
@@ -118,7 +125,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, collapsed = false, onTogg
       </div>
 
       {/* Logout at bottom */}
-      <button
+      {DEMO_MODE ? <button
         onClick={() => navigate('/')}
         className="flex w-full items-center gap-3 px-4 py-4 text-swiss-muted transition-colors hover:bg-swiss-bg hover:text-swiss-ink"
         style={{ borderTop: '2px solid #141414' }}
@@ -130,7 +137,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, collapsed = false, onTogg
             Logout
           </span>
         )}
-      </button>
+      </button> : <ProductionLogout collapsed={collapsed} />}
     </nav>
   );
 };
