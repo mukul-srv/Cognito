@@ -12,7 +12,7 @@ const fsp = fs.promises;
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3030;
-const productionAuthEnabled = process.env.NODE_ENV === 'production';
+const productionAuthEnabled = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
 if (productionAuthEnabled && (!process.env.CLERK_SECRET_KEY || !process.env.CLERK_PUBLISHABLE_KEY)) {
   throw new Error('Production API requires CLERK_SECRET_KEY and CLERK_PUBLISHABLE_KEY.');
 }
