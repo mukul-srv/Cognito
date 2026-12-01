@@ -1,231 +1,90 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { useUser, useClerk } from '@clerk/clerk-react';
-import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import AppShellHeader from '../components/AppShellHeader';
+import { ArrowRight, BookOpen, Brain, FileText, Film, Timer } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
-  const { user } = useUser();
-  const { signOut } = useClerk();
-  const navigate = useNavigate();
-  const {
-    messages,
-    analysisResults,
-    videoRecommendations,
-    videoSummaries,
-    focusSessions,
-  } = useApp();
-
+  const { messages, analysisResults, videoRecommendations, videoSummaries, focusSessions, setActiveTool } = useApp();
   const metrics = useMemo(() => {
     const recommendedVideos = videoRecommendations.reduce((total, item) => total + item.videos.length, 0);
     return [
-      {
-        label: 'Chat Threads',
-        value: Math.max(messages.length - 1, 0),
-        detail: 'Live AI conversations saved in your study trail.',
-        icon: 'forum',
-      },
-      {
-        label: 'Analyses',
-        value: analysisResults.length,
-        detail: 'Performance breakdowns ready for follow-up review.',
-        icon: 'analytics',
-      },
-      {
-        label: 'Recommendations',
-        value: recommendedVideos,
-        detail: 'Curated video lessons mapped from your weak areas.',
-        icon: 'smart_display',
-      },
-      {
-        label: 'Summaries',
-        value: videoSummaries.length,
-        detail: 'Lecture breakdowns stored for fast revision.',
-        icon: 'description',
-      },
+      { label: 'Tutor messages', value: Math.max(messages.length - 1, 0), detail: 'Across your saved study conversations', icon: <Brain size={18} /> },
+      { label: 'CSV analyses', value: analysisResults.length, detail: 'Performance reports in your workspace', icon: <FileText size={18} /> },
+      { label: 'Video lessons', value: recommendedVideos, detail: 'Recommended from your study topics', icon: <Film size={18} /> },
+      { label: 'Focus sessions', value: focusSessions.length, detail: 'Completed sessions saved in your library', icon: <Timer size={18} /> },
     ];
-  }, [analysisResults.length, messages.length, videoRecommendations, videoSummaries.length]);
-
-  const recentSignals = [
-    {
-      title: 'Library workspace restored',
-      body: 'The previous dashboard now lives under Library with the tool sidebar and focus timer.',
-    },
-    {
-      title: 'Theme systems aligned',
-      body: 'The interface now stays in a single premium dark system across both dashboard and library.',
-    },
-    {
-      title: 'Overview surface simplified',
-      body: 'Focus controls were removed here so Dashboard can stay analytics-first and less cluttered.',
-    },
-  ];
+  }, [analysisResults.length, focusSessions.length, messages.length, videoRecommendations]);
 
   return (
-    <div className="h-screen overflow-hidden bg-background text-on-background">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top_left,rgba(96,99,238,0.18),transparent_28%),radial-gradient(circle_at_top_right,rgba(156,72,234,0.18),transparent_22%),radial-gradient(circle_at_bottom_right,rgba(0,136,93,0.14),transparent_25%)]" />
-
-      <AppShellHeader
-        subtitle="Unified Learning Dashboard"
-        active="dashboard"
-        onLogout={() => signOut({ redirectUrl: '/' })}
-      />
-
-      <main className="scrollbar-none relative z-10 mx-auto h-[calc(100vh-89px)] max-w-[1200px] overflow-y-auto px-6 pb-20 pt-10">
-        <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-panel relative overflow-hidden rounded-[34px] p-8 md:p-10"
-          >
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(192,193,255,0.12),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(251,171,255,0.08),transparent_30%)]" />
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">Dashboard</p>
-            <h1 className="mt-4 max-w-2xl text-4xl font-semibold tracking-[-0.03em] text-on-surface md:text-6xl">
-              Welcome back{user?.firstName ? `, ${user.firstName}` : ''}.
-            </h1>
-            <p className="mt-4 max-w-2xl text-lg leading-8 text-on-surface-variant">
-              This new top-level dashboard uses the Unified Landing Page template for logged-in users and keeps the spotlight on analytics, study momentum, and next actions.
-            </p>
-
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link
-                to="/library"
-                className="rounded-[14px] bg-theme-gradient px-7 py-4 text-sm font-semibold text-white shadow-[0_18px_38px_rgba(70,72,212,0.26)] transition-transform hover:scale-[1.02]"
-              >
-                Open Library Workspace
-              </Link>
+    <div className="flex h-screen flex-col overflow-hidden bg-swiss-bg text-swiss-ink">
+      <AppShellHeader subtitle="Your study overview" active="dashboard" onLogout={() => window.location.assign('/')} />
+      <main className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-[1380px] px-5 py-6 md:px-8 md:py-8">
+          <section className="grid border-2 border-swiss-ink bg-white lg:grid-cols-[1.35fr_0.65fr]">
+            <div className="flex flex-col items-start justify-center border-b-2 border-swiss-ink p-6 md:p-10 lg:border-b-0 lg:border-r-2">
+              <p className="mono-label text-swiss-red">00 / Today’s study index</p>
+              <h1 className="mt-4 max-w-[15ch] text-4xl font-extrabold leading-[0.98] tracking-[-0.045em] md:text-6xl">
+                Your learning, in one clear view.
+              </h1>
+              <p className="mt-5 max-w-[55ch] text-base leading-7 text-swiss-muted">
+                Welcome back. 
+                Pick up where you left off across your tutor, analysis, video notes, and focus sessions.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link to="/library" className="swiss-btn-primary inline-flex items-center gap-2 px-5 py-3">Open study workspace <ArrowRight size={14} /></Link>
+                <button onClick={() => setActiveTool('focus-flow')} className="swiss-btn inline-flex items-center gap-2 px-5 py-3"><Timer size={14} /> Start a focus session</button>
+              </div>
             </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, x: 32 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.55, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
-            className="grid gap-6 sm:grid-cols-2"
-          >
-            <article className="glass-card relative overflow-hidden rounded-[30px] p-6">
-              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.14),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(0,136,93,0.16),transparent_32%)]" />
-              <div className="mb-8 flex items-center justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-tertiary-fixed/30 text-tertiary">
-                  <span className="material-symbols-outlined">query_stats</span>
-                </div>
-                <span className="text-sm font-semibold text-tertiary">Live overview</span>
-              </div>
-              <p className="text-sm uppercase tracking-[0.2em] text-on-surface-variant">Focus history</p>
-              <p className="mt-3 text-4xl font-semibold tracking-tight text-on-surface">{focusSessions.length}</p>
-              <p className="mt-2 text-sm leading-6 text-on-surface-variant">Completed cycles stored in Library, surfaced here as progress insight.</p>
-            </article>
-
-            <article className="glass-card relative overflow-hidden rounded-[30px] p-6">
-              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.14),transparent_28%),radial-gradient(circle_at_top_left,rgba(192,193,255,0.2),transparent_34%)]" />
-              <div className="mb-8 flex items-center justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-fixed/45 text-primary">
-                  <span className="material-symbols-outlined">menu_book</span>
-                </div>
-                <span className="text-sm font-semibold text-primary">Workspace ready</span>
-              </div>
-              <p className="text-sm uppercase tracking-[0.2em] text-on-surface-variant">Active surfaces</p>
-              <p className="mt-3 text-4xl font-semibold tracking-tight text-on-surface">2</p>
-              <p className="mt-2 text-sm leading-6 text-on-surface-variant">Dashboard for overview, Library for the full study tool stack.</p>
-            </article>
-          </motion.div>
-        </section>
-
-        <motion.section
-          initial={{ opacity: 0, y: 26 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4"
-        >
-          {metrics.map((metric) => (
-            <article key={metric.label} className="glass-card relative overflow-hidden rounded-[28px] p-6">
-              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.12),transparent_24%)]" />
-              <div className="mb-6 flex items-center justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-container text-primary">
-                  <span className="material-symbols-outlined">{metric.icon}</span>
-                </div>
-                <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-on-surface-variant">
-                  {metric.label}
-                </span>
-              </div>
-              <p className="text-4xl font-semibold tracking-tight text-on-surface">{metric.value}</p>
-              <p className="mt-3 text-sm leading-6 text-on-surface-variant">{metric.detail}</p>
-            </article>
-          ))}
-        </motion.section>
-
-        <motion.section
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.65, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-10 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]"
-        >
-          <article className="glass-card rounded-[34px] p-8">
-            <div className="mb-8 flex items-end justify-between gap-4">
+            <div className="flex flex-col justify-between gap-8 bg-swiss-bg p-6 md:p-8">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-secondary">Analytics</p>
-                <h2 className="mt-3 text-3xl font-semibold tracking-tight text-on-surface">Deep insight overview</h2>
+                <p className="mono-label">Workspace map</p>
+                <p className="mt-4 text-2xl font-bold tracking-tight">One place for the whole study loop.</p>
               </div>
-              <Link to="/library" className="text-sm font-semibold text-primary">
-                Go to Library
-              </Link>
+              <div className="space-y-0 font-mono text-xs">
+                {[['01', 'Ask', 'AI tutor'], ['02', 'Diagnose', 'CSV analysis'], ['03', 'Review', 'Videos + summaries'], ['04', 'Focus', 'Timed sessions']].map(([num, name, detail]) => (
+                  <div key={num} className="flex items-center gap-3 border-t border-swiss-rule py-3"><span className="text-swiss-red">{num}</span><strong className="font-sans text-sm">{name}</strong><span className="ml-auto text-right text-swiss-muted">{detail}</span></div>
+                ))}
+              </div>
+              <Link to="/library" className="inline-flex items-center gap-2 text-sm font-bold underline decoration-swiss-red decoration-2 underline-offset-4"><BookOpen size={15} /> Browse the library workspace</Link>
             </div>
+          </section>
 
-            <div className="space-y-6">
-              <div>
-                <div className="mb-2 flex items-center justify-between text-sm">
-                  <span className="text-on-surface-variant">Study coverage</span>
-                  <span className="font-semibold text-on-surface">82%</span>
-                </div>
-                <div className="h-3 rounded-full bg-surface-container-high">
-                  <div className="h-full w-[82%] rounded-full bg-theme-gradient shadow-[0_0_18px_rgba(70,72,212,0.32)]" />
-                </div>
+          <section aria-label="Study activity" className="mt-6 grid border-2 border-swiss-ink bg-white sm:grid-cols-2 xl:grid-cols-4">
+            {metrics.map((metric, index) => (
+              <article key={metric.label} className={`border-b border-swiss-rule p-5 md:p-6 xl:border-b-0 ${index % 2 === 0 ? 'sm:border-r' : ''} ${index < metrics.length - 1 ? 'xl:border-r' : ''}`}>
+                <div className="flex items-center justify-between"><span className="text-swiss-red">{metric.icon}</span><span className="mono-label">{metric.label}</span></div>
+                <p className="mt-5 font-mono text-4xl font-bold tracking-tight">{metric.value}</p>
+                <p className="mt-2 text-sm leading-5 text-swiss-muted">{metric.detail}</p>
+              </article>
+            ))}
+          </section>
+
+          <section className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+            <article className="border-2 border-swiss-ink bg-white">
+              <div className="flex items-center justify-between gap-4 border-b-2 border-swiss-ink bg-swiss-bg px-5 py-4"><div><p className="mono-label">Continue learning</p><h2 className="mt-1 text-xl font-bold tracking-tight">Choose your next step</h2></div><span className="font-mono text-xs text-swiss-muted">04 TOOLS</span></div>
+              <div className="grid sm:grid-cols-2">
+                {[
+                  { label: 'AI Brainstorm', desc: 'Work through a question with your tutor.', icon: <Brain size={18} />, tool: 'brainstorm' as const },
+                  { label: 'File Analyzer', desc: 'Find the topics that need more practice.', icon: <FileText size={18} />, tool: 'analyzer' as const },
+                  { label: 'Video Recommender', desc: 'Find a lesson for your next review.', icon: <Film size={18} />, tool: 'video-recommender' as const },
+                  { label: 'Focus Flow', desc: 'Set an intention and begin a timed session.', icon: <Timer size={18} />, tool: 'focus-flow' as const },
+                ].map((item) => <button key={item.label} onClick={() => setActiveTool(item.tool)} className="group flex min-h-28 items-start gap-4 border-b border-swiss-rule p-5 text-left transition-colors hover:bg-swiss-bg sm:even:border-l"><span className="mt-0.5 text-swiss-red">{item.icon}</span><span><strong className="block text-sm">{item.label}</strong><span className="mt-1 block text-sm leading-5 text-swiss-muted">{item.desc}</span></span><ArrowRight size={15} className="ml-auto shrink-0 opacity-0 transition-opacity group-hover:opacity-100" /></button>)}
               </div>
-
-              <div>
-                <div className="mb-2 flex items-center justify-between text-sm">
-                  <span className="text-on-surface-variant">Retention pulse</span>
-                  <span className="font-semibold text-on-surface">91%</span>
-                </div>
-                <div className="h-3 rounded-full bg-surface-container-high">
-                  <div
-                    className="h-full w-[91%] rounded-full shadow-[0_0_18px_rgba(0,136,93,0.24)]"
-                    style={{ background: 'linear-gradient(135deg, rgb(var(--color-tertiary)), rgb(var(--color-secondary)))' }}
-                  />
-                </div>
+            </article>
+            <article className="border-2 border-swiss-ink bg-white">
+              <div className="border-b-2 border-swiss-ink bg-swiss-bg px-5 py-4"><p className="mono-label">Saved study material</p><h2 className="mt-1 text-xl font-bold tracking-tight">Your recent work</h2></div>
+              <div className="divide-y divide-swiss-rule">
+                {[
+                  { label: 'Tutor messages', value: Math.max(messages.length - 1, 0), tool: 'brainstorm' as const },
+                  { label: 'Video summaries', value: videoSummaries.length, tool: 'summarizer' as const },
+                  { label: 'Focus rounds', value: focusSessions.length, tool: 'focus-flow' as const },
+                ].map((item) => <button key={item.label} onClick={() => setActiveTool(item.tool)} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left hover:bg-swiss-bg"><span><strong className="block text-sm">{item.label}</strong><span className="mono-label mt-1 block">Open in library</span></span><span className="font-mono text-2xl font-bold">{item.value}</span></button>)}
+                <Link to="/library" className="flex items-center justify-between px-5 py-4 text-sm font-bold hover:bg-swiss-bg">View all tools <ArrowRight size={15} className="text-swiss-red" /></Link>
               </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-[22px] border border-outline/60 bg-surface-container-low/80 p-5">
-                  <p className="text-sm uppercase tracking-[0.18em] text-on-surface-variant">Library backups</p>
-                  <p className="mt-3 text-3xl font-semibold tracking-tight text-on-surface">Stable</p>
-                  <p className="mt-2 text-sm text-on-surface-variant">Your backup and restore workflows remain in the Library surface.</p>
-                </div>
-                <div className="rounded-[22px] border border-outline/60 bg-surface-container-low/80 p-5">
-                  <p className="text-sm uppercase tracking-[0.18em] text-on-surface-variant">Visual parity</p>
-                  <p className="mt-3 text-3xl font-semibold tracking-tight text-on-surface">Aligned</p>
-                  <p className="mt-2 text-sm text-on-surface-variant">Shared dark tokens across landing, dashboard, and workspace.</p>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <article className="glass-card rounded-[34px] p-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-tertiary">System Notes</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-on-surface">Recent changes</h2>
-            <div className="mt-8 space-y-4">
-              {recentSignals.map((signal) => (
-                <div key={signal.title} className="rounded-[22px] border border-outline/60 bg-surface-container-low/80 p-5">
-                  <h3 className="text-lg font-semibold tracking-tight text-on-surface">{signal.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-on-surface-variant">{signal.body}</p>
-                </div>
-              ))}
-            </div>
-          </article>
-        </motion.section>
+            </article>
+          </section>
+        </div>
       </main>
     </div>
   );
