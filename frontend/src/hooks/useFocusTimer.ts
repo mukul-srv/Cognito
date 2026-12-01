@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FocusPhase } from '../types';
+import { useApiStorageNamespace } from '../auth/ApiAuthContext';
 
 export interface FocusTimerState {
   task: string;
@@ -42,10 +43,17 @@ const isBrowser = typeof window !== 'undefined';
 
 const clampSeconds = (value: number) => Math.max(0, Math.round(value));
 
-export const readFocusTimerState = (): FocusTimerState => {
+const getStorageKey = (namespace: string) => namespace === 'demo' ? STORAGE_KEY : `${STORAGE_KEY}:${namespace}`;
+
+export const readFocusTimerState = (namespace = 'demo'): FocusTimerState => {
   if (!isBrowser) return DEFAULT_STATE;
 
-  const raw = window.localStorage.getItem(STORAGE_KEY);
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(getStorageKey(namespace));
+  } catch {
+    return DEFAULT_STATE;
+  }
   if (!raw) return DEFAULT_STATE;
 
   try {
@@ -69,11 +77,15 @@ export const getSecondsLeft = (state: FocusTimerState, now = Date.now()) => {
   return clampSeconds(Math.ceil((state.phaseEndsAt - now) / 1000));
 };
 
-const writeFocusTimerState = (state: FocusTimerState) => {
+const writeFocusTimerState = (state: FocusTimerState, namespace = 'demo') => {
   if (!isBrowser) return;
 
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: state }));
+  try {
+    window.localStorage.setItem(getStorageKey(namespace), JSON.stringify(state));
+    window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { state, namespace } }));
+  } catch (error) {
+    console.warn('Could not save the focus timer state.', error);
+  }
 };
 
 const getNextPhaseState = (state: FocusTimerState, now = Date.now()): FocusTimerState => {
@@ -97,13 +109,13 @@ const getNextPhaseState = (state: FocusTimerState, now = Date.now()): FocusTimer
   };
 };
 
-export const advanceFocusTimerIfNeeded = (now = Date.now()) => {
-  const snapshot = readFocusTimerState();
+export const advanceFocusTimerIfNeeded = (now = Date.now(), namespace = 'demo') => {
+  const snapshot = readFocusTimerState(namespace);
   if (!snapshot.isRunning || !snapshot.phaseEndsAt || snapshot.phaseEndsAt > now) {
     return { state: snapshot, transition: null as FocusPhase | null };
   }
 
-  const latest = readFocusTimerState();
+  const latest = readFocusTimerState(namespace);
   if (
     !latest.isRunning ||
     latest.phase !== snapshot.phase ||
@@ -113,23 +125,25 @@ export const advanceFocusTimerIfNeeded = (now = Date.now()) => {
   }
 
   const next = getNextPhaseState(snapshot, now);
-  writeFocusTimerState(next);
+  writeFocusTimerState(next, namespace);
   return { state: next, transition: snapshot.phase };
 };
 
 export const useFocusTimer = (options: UseFocusTimerOptions = {}) => {
   const { onFocusComplete, onBreakComplete } = options;
-  const [timer, setTimer] = useState<FocusTimerState>(() => readFocusTimerState());
+  const storageNamespace = useApiStorageNamespace();
+  const storageKey = getStorageKey(storageNamespace);
+  const [timer, setTimer] = useState<FocusTimerState>(() => readFocusTimerState(storageNamespace));
 
   const sync = useCallback(() => {
-    setTimer(readFocusTimerState());
-  }, []);
+    setTimer(readFocusTimerState(storageNamespace));
+  }, [storageNamespace]);
 
   useEffect(() => {
     sync();
 
     const handleStorage = (event: StorageEvent) => {
-      if (!event.key || event.key === STORAGE_KEY) {
+      if (!event.key || event.key === storageKey) {
         sync();
       }
     };
@@ -141,11 +155,11 @@ export const useFocusTimer = (options: UseFocusTimerOptions = {}) => {
       window.removeEventListener('storage', handleStorage);
       window.removeEventListener(EVENT_NAME, sync as EventListener);
     };
-  }, [sync]);
+  }, [storageKey, sync]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
-      const { state, transition } = advanceFocusTimerIfNeeded(Date.now());
+      const { state, transition } = advanceFocusTimerIfNeeded(Date.now(), storageNamespace);
       setTimer(state);
 
       if (transition === 'focus') onFocusComplete?.(state);
@@ -153,11 +167,11 @@ export const useFocusTimer = (options: UseFocusTimerOptions = {}) => {
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [onBreakComplete, onFocusComplete]);
+  }, [onBreakComplete, onFocusComplete, storageNamespace]);
 
   const start = useCallback((options: StartOptions) => {
     const now = Date.now();
-    const current = readFocusTimerState();
+    const current = readFocusTimerState(storageNamespace);
     const nextPhase = options.resumeCurrentPhase ? current.phase : 'focus';
     const remainingSeconds = options.resumeCurrentPhase
       ? Math.max(1, getSecondsLeft(current, now))
@@ -174,12 +188,12 @@ export const useFocusTimer = (options: UseFocusTimerOptions = {}) => {
       completedCycles: options.resumeCurrentPhase ? current.completedCycles : 0,
     };
 
-    writeFocusTimerState(next);
+    writeFocusTimerState(next, storageNamespace);
     setTimer(next);
-  }, []);
+  }, [storageNamespace]);
 
   const pause = useCallback(() => {
-    const snapshot = readFocusTimerState();
+    const snapshot = readFocusTimerState(storageNamespace);
     const next: FocusTimerState = {
       ...snapshot,
       isRunning: false,
@@ -187,12 +201,12 @@ export const useFocusTimer = (options: UseFocusTimerOptions = {}) => {
       phaseEndsAt: null,
     };
 
-    writeFocusTimerState(next);
+    writeFocusTimerState(next, storageNamespace);
     setTimer(next);
-  }, []);
+  }, [storageNamespace]);
 
   const reset = useCallback(() => {
-    const snapshot = readFocusTimerState();
+    const snapshot = readFocusTimerState(storageNamespace);
     const next: FocusTimerState = {
       ...snapshot,
       phase: 'focus',
@@ -202,9 +216,9 @@ export const useFocusTimer = (options: UseFocusTimerOptions = {}) => {
       completedCycles: 0,
     };
 
-    writeFocusTimerState(next);
+    writeFocusTimerState(next, storageNamespace);
     setTimer(next);
-  }, []);
+  }, [storageNamespace]);
 
   const secondsLeft = getSecondsLeft(timer);
   const timerLabel = useMemo(() => {

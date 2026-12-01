@@ -3,6 +3,29 @@ import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { LibraryBackupPayload } from '../types';
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+const hasDate = (value: unknown) => typeof value === 'string' && !Number.isNaN(Date.parse(value));
+
+const isLibraryBackup = (value: unknown): value is LibraryBackupPayload => {
+  if (!isRecord(value) || value.version !== 1 || !hasDate(value.exportedAt) || !isRecord(value.data)) return false;
+  const { messages, analysisResults, videoRecommendations, videoSummaries, focusSessions } = value.data;
+  return Array.isArray(messages) && messages.every((item) => isRecord(item) && typeof item.id === 'string' &&
+      typeof item.content === 'string' && (item.role === 'user' || item.role === 'assistant') && hasDate(item.timestamp) &&
+      (item.attachment === undefined || (isRecord(item.attachment) && typeof item.attachment.url === 'string' &&
+        typeof item.attachment.name === 'string' && (item.attachment.type === 'image' || item.attachment.type === 'file') &&
+        (item.attachment.textContent === undefined || typeof item.attachment.textContent === 'string')))) &&
+    Array.isArray(analysisResults) && analysisResults.every((item) => isRecord(item) && typeof item.id === 'string' &&
+      typeof item.fileName === 'string' && typeof item.fileType === 'string' && typeof item.fileSize === 'string' &&
+      Array.isArray(item.analysisData) && item.analysisData.every((topic) => typeof topic === 'string') && hasDate(item.timestamp)) &&
+    Array.isArray(videoRecommendations) && videoRecommendations.every((item) => isRecord(item) && typeof item.topic === 'string' &&
+      typeof item.subtopic === 'string' && Array.isArray(item.videos) && item.videos.every((video) => isRecord(video) &&
+        typeof video.title === 'string' && typeof video.url === 'string' && typeof video.thumbnail === 'string' && typeof video.description === 'string')) &&
+    Array.isArray(videoSummaries) && videoSummaries.every((item) => isRecord(item) && typeof item.id === 'string' &&
+      typeof item.videoUrl === 'string' && typeof item.summary === 'string' && hasDate(item.timestamp)) &&
+    Array.isArray(focusSessions) && focusSessions.every((item) => isRecord(item) && typeof item.id === 'string' &&
+      typeof item.task === 'string' && Number.isFinite(item.focusMinutes) && Number.isFinite(item.breakMinutes) && hasDate(item.completedAt));
+};
+
 const LibrarySync: React.FC = () => {
   const {
     messages,
@@ -60,17 +83,18 @@ const LibrarySync: React.FC = () => {
   const handleImportFile = async (file: File) => {
     setSyncing(true);
     try {
+      if (file.size > 20 * 1024 * 1024) throw new Error('Backup files must be 20 MB or smaller.');
       const text = await file.text();
-      const parsed = JSON.parse(text) as LibraryBackupPayload;
-      if (!parsed?.data) {
+      const parsed: unknown = JSON.parse(text);
+      if (!isLibraryBackup(parsed)) {
         throw new Error('Invalid backup format.');
       }
 
       restoreFromLibraryBackup(parsed, importMode);
       setLastLibrarySyncAt(new Date());
       addToast(importMode === 'merge' ? 'Library merged from backup.' : 'Library replaced from backup.', 'success');
-    } catch (error: any) {
-      addToast(error.message || 'Failed to import backup.', 'error');
+    } catch (error: unknown) {
+      addToast(error instanceof Error ? error.message : 'Failed to import backup.', 'error');
     } finally {
       setSyncing(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -79,7 +103,7 @@ const LibrarySync: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full p-8 max-w-5xl mx-auto overflow-y-auto w-full">
-      <h2 className="font-headline-lg text-headline-lg text-on-surface mb-8 text-center">Sync Your Library</h2>
+      <h2 className="font-headline-lg text-headline-lg text-on-surface mb-8 text-center">Back up your library</h2>
 
       <div className="glass-card rounded-3xl p-8 mb-6">
         <h3 className="font-headline-md text-on-surface text-xl mb-2">Study Vault Overview</h3>
@@ -94,7 +118,7 @@ const LibrarySync: React.FC = () => {
         </div>
 
         <p className="text-zinc-500 text-sm mt-4">
-          Last sync: {lastLibrarySyncAt ? lastLibrarySyncAt.toLocaleString() : 'Not synced yet'}
+          Last backup activity: {lastLibrarySyncAt ? lastLibrarySyncAt.toLocaleString() : 'No backup yet'}
         </p>
       </div>
 

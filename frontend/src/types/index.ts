@@ -15,6 +15,7 @@ export interface Message {
     url: string;
     type: 'image' | 'file';
     name: string;
+    textContent?: string;
   };
 }
 
