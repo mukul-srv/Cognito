@@ -12,7 +12,7 @@ const fsp = fs.promises;
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3030;
-const productionAuthEnabled = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+const productionAuthEnabled = process.env.NODE_ENV === 'production';
 if (productionAuthEnabled && (!process.env.CLERK_SECRET_KEY || !process.env.CLERK_PUBLISHABLE_KEY)) {
   throw new Error('Production API requires CLERK_SECRET_KEY and CLERK_PUBLISHABLE_KEY.');
 }
@@ -35,6 +35,12 @@ const requireApiAuth = (req, res, next) => {
   if (!productionAuthEnabled) return next();
   if (!getAuth(req).isAuthenticated) return res.status(401).json({ error: 'Authentication required.' });
   return next();
+};
+
+const localProvidersEnabled = process.env.NODE_ENV !== 'production' && process.env.COGNITO_ENABLE_LOCAL_AI === 'true';
+const requireProviderOptIn = (_req, res, next) => {
+  if (productionAuthEnabled || localProvidersEnabled) return next();
+  return res.status(503).json({ error: 'Local AI and video providers are disabled. Set COGNITO_ENABLE_LOCAL_AI=true to enable them.' });
 };
 
 app.use(rateLimit({
@@ -76,7 +82,7 @@ const SYSTEM_PROMPT = 'You are Cognito, an AI study assistant built to help stud
 app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }));
 app.get('/', (_req, res) => res.send('Cognito backend is running.'));
 
-app.post('/api/chat', requireApiAuth, async (req, res) => {
+app.post('/api/chat', requireApiAuth, requireProviderOptIn, async (req, res) => {
   if (!groq) return res.status(503).json({ error: 'Chat service is not configured.' });
 
   const inputMessages = Array.isArray(req.body?.messages)
@@ -201,7 +207,7 @@ app.post('/api/analyze/upload', requireApiAuth, (req, res) => {
   });
 });
 
-app.post('/api/recommend', requireApiAuth, (req, res) => {
+app.post('/api/recommend', requireApiAuth, requireProviderOptIn, (req, res) => {
   const topic = req.body?.topic;
   if (typeof topic !== 'string' || !topic.trim() || topic.length > 200) {
     return res.status(400).json({ error: 'Provide a topic between 1 and 200 characters.' });
@@ -220,7 +226,7 @@ app.post('/api/recommend', requireApiAuth, (req, res) => {
   });
 });
 
-app.post('/api/summarize', requireApiAuth, (req, res) => {
+app.post('/api/summarize', requireApiAuth, requireProviderOptIn, (req, res) => {
   const videoUrl = req.body?.videoUrl;
   if (typeof videoUrl !== 'string' || videoUrl.length > 2048) {
     return res.status(400).json({ error: 'Provide a valid YouTube video URL.' });
