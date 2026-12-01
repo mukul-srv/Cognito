@@ -1,29 +1,37 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { API_BASE_URL } from '../config';
+import { useApiAuthHeaders } from '../auth/ApiAuthContext';
 import { useToast } from '../context/ToastContext';
 import { VideoSummary } from '../types';
 
 const VideoSummarizer: React.FC = () => {
+  const getApiAuthHeaders = useApiAuthHeaders();
   const { videoSummaries, addVideoSummary } = useApp();
   const [videoUrl, setVideoUrl] = useState('');
   const [summarizing, setSummarizing] = useState(false);
   const [error, setError] = useState('');
   const { addToast } = useToast();
 
-  const isValidYoutubeUrl = (url: string): boolean => {
-    const pattern = /^(https?:\/\/)?(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]+/;
-    return pattern.test(url);
-  };
-
   const getYoutubeVideoId = (url: string): string | null => {
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-    const match = url.match(regExp);
-    return match && match[2].length === 11 ? match[2] : null;
+    try {
+      const parsed = new URL(url.trim());
+      const host = parsed.hostname.toLowerCase();
+      const candidate = host === 'youtu.be'
+        ? parsed.pathname.slice(1).split('/')[0]
+        : ['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(host) && parsed.pathname === '/watch'
+          ? parsed.searchParams.get('v')
+          : null;
+      return candidate && /^[A-Za-z0-9_-]{11}$/.test(candidate) ? candidate : null;
+    } catch {
+      return null;
+    }
   };
 
   const handleSummarize = async () => {
-    if (!isValidYoutubeUrl(videoUrl)) {
+    const normalizedUrl = videoUrl.trim();
+    const videoId = getYoutubeVideoId(normalizedUrl);
+    if (!videoId) {
       const msg = 'Please enter a valid YouTube video URL (e.g. youtube.com/watch?v=... or youtu.be/...)';
       setError(msg);
       addToast(msg, 'warning');
@@ -34,8 +42,8 @@ const VideoSummarizer: React.FC = () => {
     try {
       const res = await fetch(`${API_BASE_URL}/api/summarize`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ videoUrl }),
+        headers: { ...(await getApiAuthHeaders()), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videoUrl: normalizedUrl }),
       });
 
       if (!res.ok) {
@@ -47,13 +55,12 @@ const VideoSummarizer: React.FC = () => {
       if (!data.summary) {
         throw new Error('Summary is missing in the response.');
       }
-      const videoId = getYoutubeVideoId(videoUrl);
-      addVideoSummary(videoUrl, data.title || videoId || 'Video Summary', data.summary);
+      addVideoSummary(normalizedUrl, data.title || videoId, data.summary);
       setVideoUrl('');
       addToast('Summary generated successfully!', 'success');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      const msg = err.message || 'Failed to summarize. Please try again.';
+      const msg = err instanceof Error ? err.message : 'Failed to summarize. Please try again.';
       setError(msg);
       addToast(msg, 'error');
     } finally {

@@ -1,32 +1,44 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { API_BASE_URL } from '../config';
+import { useApiAuthHeaders } from '../auth/ApiAuthContext';
 import { VideoRecommendation } from '../types';
+import { useToast } from '../context/ToastContext';
 
 const VideoRecommender: React.FC = () => {
+  const getApiAuthHeaders = useApiAuthHeaders();
   const { prefilledTopic, setPrefilledTopic, videoRecommendations, setVideoRecommendations } = useApp();
+  const { addToast } = useToast();
   const [topic, setTopic] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchedTopic, setSearchedTopic] = useState('');
 
   const handleSearch = useCallback(async (searchQuery: string) => {
-    if (!searchQuery.trim()) return;
+    const query = searchQuery.trim();
+    if (!query) return;
+    if (query.length > 200) {
+      addToast('Keep the topic under 200 characters.', 'warning');
+      return;
+    }
     setSearching(true);
     try {
       const res = await fetch(`${API_BASE_URL}/api/recommend`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic: searchQuery }),
+        headers: { ...(await getApiAuthHeaders()), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic: query }),
       });
-      const data = await res.json();
-      setVideoRecommendations(data.recommendations || []);
-      setSearchedTopic(searchQuery);
-    } catch (err) {
-      console.error(err);
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || `Could not find recommendations (${res.status}).`);
+      if (!Array.isArray(data?.recommendations)) throw new Error('The recommender returned an invalid response.');
+      setVideoRecommendations(data.recommendations as VideoRecommendation[]);
+      setSearchedTopic(query);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Could not find video recommendations.';
+      addToast(message, 'error');
     } finally {
       setSearching(false);
     }
-  }, [setVideoRecommendations]);
+  }, [addToast, getApiAuthHeaders, setVideoRecommendations]);
 
   useEffect(() => {
     if (prefilledTopic) {

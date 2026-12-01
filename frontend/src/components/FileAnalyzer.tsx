@@ -1,10 +1,12 @@
 import React, { useState, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { API_BASE_URL } from '../config';
+import { useApiAuthHeaders } from '../auth/ApiAuthContext';
 import { useToast } from '../context/ToastContext';
 import { AnalysisResult } from '../types';
 
 const FileAnalyzer: React.FC = () => {
+  const getApiAuthHeaders = useApiAuthHeaders();
   const { setActiveTool, analysisResults, addAnalysisResult, setPrefilledTopic } = useApp();
   const { addToast } = useToast();
   const [dragActive, setDragActive] = useState(false);
@@ -40,8 +42,14 @@ const FileAnalyzer: React.FC = () => {
 
   const validateAndSetFile = (file: File) => {
     setError('');
-    if (!file.name.endsWith('.csv')) {
+    if (!file.name.toLowerCase().endsWith('.csv')) {
       const msg = 'Only CSV files are supported. Please upload a .csv file.';
+      setError(msg);
+      addToast(msg, 'warning');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      const msg = 'CSV files must be 10 MB or smaller.';
       setError(msg);
       addToast(msg, 'warning');
       return;
@@ -75,10 +83,14 @@ const FileAnalyzer: React.FC = () => {
 
       const backendRes = await fetch(`${API_BASE_URL}/api/analyze/upload`, {
         method: 'POST',
+        headers: await getApiAuthHeaders(),
         body: formData,
       });
 
-      if (!backendRes.ok) throw new Error('Backend analysis failed.');
+      if (!backendRes.ok) {
+        const errorData = await backendRes.json().catch(() => null);
+        throw new Error(errorData?.error || `Analysis failed (${backendRes.status}).`);
+      }
 
       const analysis = await backendRes.json();
 
@@ -86,14 +98,14 @@ const FileAnalyzer: React.FC = () => {
         selectedFile.name,
         analysis.fileType || selectedFile.type,
         formatFileSize(selectedFile.size),
-        analysis.analysis1 || []
+        Array.isArray(analysis.analysis1) ? analysis.analysis1 : []
       );
 
       addToast('Analysis complete!', 'success');
       removeFile();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Analysis failed:', err);
-      const msg = err.message || 'Analysis failed. Please try again.';
+      const msg = err instanceof Error ? err.message : 'Analysis failed. Please try again.';
       setError(msg);
       addToast(msg, 'error');
     } finally {

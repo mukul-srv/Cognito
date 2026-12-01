@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const { clerkMiddleware, getAuth } = require('@clerk/express');
 const cors = require('cors');
 const { spawn } = require('child_process');
 const path = require('path');
@@ -11,6 +12,13 @@ const fsp = fs.promises;
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3030;
+const productionAuthEnabled = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+if (productionAuthEnabled && (!process.env.CLERK_SECRET_KEY || !process.env.CLERK_PUBLISHABLE_KEY)) {
+  throw new Error('Production API requires CLERK_SECRET_KEY and CLERK_PUBLISHABLE_KEY.');
+}
+if (productionAuthEnabled && !process.env.CORS_ORIGINS) {
+  throw new Error('Production API requires CORS_ORIGINS for the deployed frontend.');
+}
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MAX_CHILD_OUTPUT_BYTES = 2 * 1024 * 1024;
 const CHILD_TIMEOUT_MS = 90 * 1000;
@@ -18,6 +26,17 @@ const uploadDirectory = path.join(os.tmpdir(), 'cognito-uploads');
 fs.mkdirSync(uploadDirectory, { recursive: true });
 
 app.disable('x-powered-by');
+const proxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
+if (!Number.isInteger(proxyHops) || proxyHops < 0) throw new Error('TRUST_PROXY_HOPS must be a non-negative integer.');
+if (proxyHops > 0) app.set('trust proxy', proxyHops);
+if (productionAuthEnabled) app.use(clerkMiddleware());
+
+const requireApiAuth = (req, res, next) => {
+  if (!productionAuthEnabled) return next();
+  if (!getAuth(req).isAuthenticated) return res.status(401).json({ error: 'Authentication required.' });
+  return next();
+};
+
 app.use(rateLimit({
   windowMs: 60 * 1000,
   max: 30,
@@ -57,7 +76,7 @@ const SYSTEM_PROMPT = 'You are Cognito, an AI study assistant built to help stud
 app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }));
 app.get('/', (_req, res) => res.send('Cognito backend is running.'));
 
-app.post('/api/chat', async (req, res) => {
+app.post('/api/chat', requireApiAuth, async (req, res) => {
   if (!groq) return res.status(503).json({ error: 'Chat service is not configured.' });
 
   const inputMessages = Array.isArray(req.body?.messages)
@@ -70,19 +89,36 @@ app.post('/api/chat', async (req, res) => {
     return res.status(400).json({ error: 'Provide between 1 and 20 conversation messages.' });
   }
 
-  const validMessages = inputMessages.every((message) =>
-    message && ['user', 'assistant'].includes(message.role) &&
-    typeof message.content === 'string' && message.content.trim().length > 0 &&
-    message.content.length <= 12000
-  );
+  let imageCount = 0;
+  const validMessages = inputMessages.every((message) => {
+    if (!message || !['user', 'assistant'].includes(message.role)) return false;
+    if (typeof message.content === 'string') return message.content.trim().length > 0 && message.content.length <= 22000;
+    if (message.role !== 'user' || !Array.isArray(message.content) || message.content.length < 1 || message.content.length > 4) return false;
+    return message.content.every((part) => {
+      if (part?.type === 'text') return typeof part.text === 'string' && part.text.length <= 22000;
+      if (part?.type !== 'image_url' || typeof part.image_url?.url !== 'string') return false;
+      let imageUrl;
+      try {
+        imageUrl = new URL(part.image_url.url);
+      } catch (_error) {
+        return false;
+      }
+      if (imageUrl.protocol !== 'https:' || imageUrl.hostname !== 'res.cloudinary.com') return false;
+      imageCount += 1;
+      return imageCount <= 3;
+    });
+  });
   if (!validMessages) {
-    return res.status(400).json({ error: 'Each message needs a valid role and non-empty content under 12,000 characters.' });
+    return res.status(400).json({ error: 'Messages must contain text up to 22,000 characters and up to three Cloudinary images.' });
   }
 
   try {
+    const containsImage = inputMessages.some((message) => Array.isArray(message.content) && message.content.some((part) => part?.type === 'image_url'));
     const completion = await groq.chat.completions.create({
       messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...inputMessages],
-      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+      model: containsImage
+        ? (process.env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b')
+        : (process.env.GROQ_MODEL || 'openai/gpt-oss-120b'),
     });
     const reply = completion.choices[0]?.message?.content;
     if (typeof reply !== 'string' || !reply.trim()) throw new Error('Provider returned an empty response');
@@ -133,7 +169,7 @@ function runPython(scriptName, args, onResult) {
   });
 }
 
-app.post('/api/analyze/upload', (req, res) => {
+app.post('/api/analyze/upload', requireApiAuth, (req, res) => {
   upload.single('file')(req, res, (uploadError) => {
     if (uploadError) {
       if (uploadError instanceof multer.MulterError && uploadError.code === 'LIMIT_FILE_SIZE') {
@@ -165,7 +201,7 @@ app.post('/api/analyze/upload', (req, res) => {
   });
 });
 
-app.post('/api/recommend', (req, res) => {
+app.post('/api/recommend', requireApiAuth, (req, res) => {
   const topic = req.body?.topic;
   if (typeof topic !== 'string' || !topic.trim() || topic.length > 200) {
     return res.status(400).json({ error: 'Provide a topic between 1 and 200 characters.' });
@@ -184,7 +220,7 @@ app.post('/api/recommend', (req, res) => {
   });
 });
 
-app.post('/api/summarize', (req, res) => {
+app.post('/api/summarize', requireApiAuth, (req, res) => {
   const videoUrl = req.body?.videoUrl;
   if (typeof videoUrl !== 'string' || videoUrl.length > 2048) {
     return res.status(400).json({ error: 'Provide a valid YouTube video URL.' });

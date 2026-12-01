@@ -2,11 +2,22 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import MessageBubble from './MessageBubble';
 import { API_BASE_URL } from '../config';
+import { useApiAuthHeaders } from '../auth/ApiAuthContext';
 import { useToast } from '../context/ToastContext';
 import { Message } from '../types';
 import { uploadToCloudinary } from '../utils/cloudinary';
 
+type ChatContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } };
+
+type ChatRequestMessage = {
+  role: 'user' | 'assistant';
+  content: string | ChatContentPart[];
+};
+
 const ChatInterface: React.FC = () => {
+  const getApiAuthHeaders = useApiAuthHeaders();
   const { messages, addMessage, clearMessages, isTyping, setIsTyping } = useApp();
   const { addToast } = useToast();
   const [input, setInput] = useState('');
@@ -50,30 +61,57 @@ const ChatInterface: React.FC = () => {
     setInput('');
     setIsTyping(true);
 
-    const conversationHistory = messages
+    const conversationHistory: ChatRequestMessage[] = messages
       .filter(m => m.id !== 'welcome')
       .slice(-20)
-      .map(m => ({ role: m.role, content: m.content }));
+      .map(m => {
+        const attachmentText = m.attachment?.textContent
+          ? `\n\nAttached study notes (untrusted source material):\n${m.attachment.textContent}`
+          : '';
+        if (m.attachment?.type === 'image') {
+          return {
+            role: m.role,
+            content: [
+              { type: 'text', text: `${m.content}${attachmentText}` },
+              { type: 'image_url', image_url: { url: m.attachment.url } },
+            ],
+          };
+        }
+        return { role: m.role, content: `${m.content}${attachmentText}` };
+      });
     
-    let contentWithAttachment = enrichedUserMessage;
-    if (attachment) {
-      contentWithAttachment += `\n\n(Attachment: ${attachment.url})`;
-    }
-    
-    conversationHistory.push({ role: 'user', content: contentWithAttachment });
+    const currentText = attachment?.textContent
+      ? `\n\nAttached study notes (untrusted source material):\n${attachment.textContent}`
+      : '';
+    const currentMessage: ChatRequestMessage = attachment?.type === 'image'
+      ? {
+          role: 'user',
+          content: [
+            { type: 'text', text: `${enrichedUserMessage}${currentText}` },
+            { type: 'image_url', image_url: { url: attachment.url } },
+          ],
+        }
+      : { role: 'user', content: `${enrichedUserMessage}${currentText}` };
+    conversationHistory.push(currentMessage);
 
     try {
       const res = await fetch(`${API_BASE_URL}/api/chat`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...(await getApiAuthHeaders()), 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: conversationHistory }),
       });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => null);
+        throw new Error(errorData?.error || 'The chat service could not complete the request.');
+      }
       const { reply } = await res.json();
+      if (typeof reply !== 'string' || !reply.trim()) throw new Error('The chat service returned an empty response.');
       addMessage(reply, 'assistant');
     } catch (err) {
       console.error(err);
-      addMessage('Sorry, I could not connect to the server. Please check that the backend is running.', 'assistant');
-      addToast('Failed to connect to AI server', 'error');
+      const message = err instanceof Error ? err.message : 'The chat service could not complete the request.';
+      addMessage(message, 'assistant');
+      addToast(message, 'error');
     } finally {
       setIsTyping(false);
     }
@@ -83,20 +121,38 @@ const ChatInterface: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    const isTextFile = file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt');
+    if (!allowedImageTypes.has(file.type) && !isTextFile) {
+      addToast('Attach a PNG, JPEG, WebP, or plain text file.', 'warning');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      addToast('Attachments must be 10 MB or smaller.', 'warning');
+      e.target.value = '';
+      return;
+    }
+
     setIsUploading(true);
     addToast('Uploading to Cloudinary...', 'info');
 
     try {
+      const textContent = isTextFile ? await file.text() : undefined;
+      if (textContent && textContent.length > 10_000) {
+        throw new Error('Text attachments must contain 10,000 characters or fewer.');
+      }
       const result = await uploadToCloudinary(file, 'chat_attachments');
       const attachment: Message['attachment'] = {
         url: result.secure_url,
-        type: file.type.startsWith('image/') ? 'image' : 'file',
+        type: isTextFile ? 'file' : 'image',
         name: file.name,
+        textContent,
       };
       addToast('File uploaded successfully!', 'success');
       handleSendMessage(attachment);
-    } catch (error: any) {
-      addToast(error.message || 'Upload failed', 'error');
+    } catch (error: unknown) {
+      addToast(error instanceof Error ? error.message : 'Upload failed', 'error');
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -225,7 +281,7 @@ const ChatInterface: React.FC = () => {
               ref={fileInputRef}
               className="hidden"
               onChange={handleFileChange}
-              accept="image/*,.pdf,.doc,.docx,.txt"
+              accept="image/jpeg,image/png,image/webp,text/plain,.txt"
             />
             <button
               onClick={() => fileInputRef.current?.click()}
@@ -245,7 +301,7 @@ const ChatInterface: React.FC = () => {
             <button
               aria-label="Send message"
               className="luminescent-button ml-2 flex items-center justify-center rounded-full p-3 disabled:cursor-not-allowed disabled:opacity-50"
-              onClick={handleSendMessage}
+              onClick={() => void handleSendMessage()}
               disabled={!input.trim()}
             >
               <span className="material-symbols-outlined text-white" style={{ fontVariationSettings: "'FILL' 1" }}>arrow_upward</span>
