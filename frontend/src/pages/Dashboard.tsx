@@ -69,7 +69,7 @@ const Dashboard: React.FC = () => {
                   { label: 'File Analyzer', desc: 'Find the topics that need more practice.', icon: <FileText size={18} />, tool: 'analyzer' as const },
                   { label: 'Video Recommender', desc: 'Find a lesson for your next review.', icon: <Film size={18} />, tool: 'video-recommender' as const },
                   { label: 'Focus Flow', desc: 'Set an intention and begin a timed session.', icon: <Timer size={18} />, tool: 'focus-flow' as const },
-                ].map((item) => <button key={item.label} onClick={() => setActiveTool(item.tool)} className="group flex min-h-28 items-start gap-4 border-b border-swiss-rule p-5 text-left transition-colors hover:bg-swiss-bg sm:even:border-l"><span className="mt-0.5 text-swiss-red">{item.icon}</span><span><strong className="block text-sm">{item.label}</strong><span className="mt-1 block text-sm leading-5 text-swiss-muted">{item.desc}</span></span><ArrowRight size={15} className="ml-auto shrink-0 opacity-0 transition-opacity group-hover:opacity-100" /></button>)}
+                ].map((item) => <button key={item.label} onClick={() => setActiveTool(item.tool)} className="dashboard-tool-action group flex min-h-28 items-start gap-4 border-b border-swiss-rule p-5 text-left transition-colors hover:bg-swiss-bg sm:even:border-l"><span className="mt-0.5 text-swiss-red">{item.icon}</span><span><strong className="block text-sm">{item.label}</strong><span className="mt-1 block text-sm leading-5 text-swiss-muted">{item.desc}</span></span><ArrowRight size={15} className="dashboard-tool-action-arrow ml-auto shrink-0" /></button>)}
               </div>
             </article>
             <article className="border-2 border-swiss-ink bg-white">

@@ -40,6 +40,13 @@
   /* Typography */
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Mono', monospace;
+
+  /* Motion values for the approved Motion 1 pass. */
+  --motion-feedback-duration: 140ms;
+  --motion-reveal-duration: 600ms;
+  --motion-feedback-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-enter-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-nudge: 4px;
 }
 
 /* ─── Base ───────────────────────────────────────────────────────────── */
@@ -134,14 +141,57 @@ body {
 .library-workspace .shadow-lg,
 .library-workspace [class*="shadow-"] { box-shadow: none; }
 
-[data-reveal="pending"] { opacity: 0; transform: translateY(18px); }
-[data-reveal="visible"] { opacity: 1; transform: translateY(0); transition: opacity 520ms ease-out, transform 520ms cubic-bezier(0.23, 1, 0.32, 1); }
+[data-reveal-content][data-reveal="pending"] { clip-path: inset(0 0 100% 0); }
+[data-reveal-content][data-reveal="visible"] { clip-path: inset(0 0 0 0); transition: clip-path var(--motion-reveal-duration) var(--motion-enter-ease); transition-delay: var(--reveal-delay, 0ms); }
 @keyframes hero-arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 .hero-arrive { animation: hero-arrive 520ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 
+/* Press feedback stays quick and quiet across the frequently used workspace. */
+button:not(:disabled),
+a.swiss-btn,
+a.swiss-btn-primary,
+a.swiss-btn-muted {
+  transition: color var(--motion-feedback-duration) ease, background-color var(--motion-feedback-duration) ease, border-color var(--motion-feedback-duration) ease, opacity var(--motion-feedback-duration) ease, transform var(--motion-feedback-duration) var(--motion-feedback-ease);
+}
+
+button:active:not(:disabled):not(:focus-visible),
+a.swiss-btn:active:not(:focus-visible),
+a.swiss-btn-primary:active:not(:focus-visible),
+a.swiss-btn-muted:active:not(:focus-visible) {
+    transform: scale(0.96);
+}
+
+/* The feature card stays put; its red index icon gives the pointer a small response. */
+@media (hover: hover) and (pointer: fine) {
+  .landing-feature-icon {
+    transition: color var(--motion-feedback-duration) ease;
+  }
+
+  .landing-feature-card:hover .landing-feature-icon {
+    color: var(--ink);
+  }
+
+  .dashboard-tool-action:hover .dashboard-tool-action-arrow {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.dashboard-tool-action-arrow {
+  opacity: 0;
+  transform: translateX(var(--motion-nudge));
+  transition: opacity var(--motion-feedback-duration) ease, transform var(--motion-feedback-duration) var(--motion-feedback-ease);
+}
+
+.dashboard-tool-action:focus-visible .dashboard-tool-action-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-arrive { animation: none; }
-  [data-reveal="pending"], [data-reveal="visible"] { opacity: 1; transform: none; transition: none; }
+  [data-reveal-content][data-reveal="pending"], [data-reveal-content][data-reveal="visible"] { clip-path: none; transition: none; }
+  .dashboard-tool-action-arrow { transform: none !important; }
   html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -184,7 +234,7 @@ body {
 
 /* Swiss primary action button */
 .swiss-btn-primary {
-  min-height: 40px;
+  min-height: 44px;
   background: #C43218;
   color: #fff;
   border: 1.5px solid #C43218;
@@ -208,7 +258,7 @@ body {
 
 /* Swiss ghost button */
 .swiss-btn {
-  min-height: 40px;
+  min-height: 44px;
   background: transparent;
   color: var(--ink);
   border: 1.5px solid var(--ink);
@@ -232,7 +282,7 @@ body {
 
 /* Swiss muted ghost button */
 .swiss-btn-muted {
-  min-height: 40px;
+  min-height: 44px;
   background: transparent;
   color: var(--muted);
   border: 1.5px solid var(--rule);

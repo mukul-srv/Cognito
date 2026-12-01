@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 /** Reveal once as a section enters view; content stays visible without JS or reduced motion. */
 const ScrollReveal: React.FC<React.PropsWithChildren<{ className?: string; delay?: number }>> = ({ children, className = '', delay = 0 }) => {
@@ -6,11 +6,12 @@ const ScrollReveal: React.FC<React.PropsWithChildren<{ className?: string; delay
 
   useEffect(() => {
     const node = ref.current;
-    if (!node || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-    node.dataset.reveal = 'pending';
+    const revealNode = node?.firstElementChild as HTMLDivElement | null;
+    if (!node || !revealNode || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    revealNode.dataset.reveal = 'pending';
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
-        node.dataset.reveal = 'visible';
+        revealNode.dataset.reveal = 'visible';
         observer.disconnect();
       }
     }, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' });
@@ -18,7 +19,11 @@ const ScrollReveal: React.FC<React.PropsWithChildren<{ className?: string; delay
     return () => observer.disconnect();
   }, []);
 
-  return <div ref={ref} className={className} style={{ '--reveal-delay': `${delay}ms` } as React.CSSProperties}>{children}</div>;
+  return (
+    <div ref={ref} className={className} style={{ '--reveal-delay': `${delay}ms` } as React.CSSProperties}>
+      <div data-reveal-content>{children}</div>
+    </div>
+  );
 };
 
 export default ScrollReveal;

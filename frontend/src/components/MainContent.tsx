@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { useApp } from '../context/AppContext';
-import ChatInterface from './ChatInterface';
-import FileAnalyzer from './FileAnalyzer';
-import VideoRecommender from './VideoRecommender';
-import VideoSummarizer from './VideoSummarizer';
-import FocusFlow from './FocusFlow';
-import LibrarySync from './LibrarySync';
+
+const ChatInterface = lazy(() => import('./ChatInterface'));
+const FileAnalyzer = lazy(() => import('./FileAnalyzer'));
+const VideoRecommender = lazy(() => import('./VideoRecommender'));
+const VideoSummarizer = lazy(() => import('./VideoSummarizer'));
+const FocusFlow = lazy(() => import('./FocusFlow'));
+const LibrarySync = lazy(() => import('./LibrarySync'));
 
 const MainContent: React.FC = () => {
   const { activeTool } = useApp();
@@ -15,7 +16,7 @@ const MainContent: React.FC = () => {
     analyzer: { number: '03', title: 'File Analyzer', description: 'Turn performance data into useful next steps.' },
     'video-recommender': { number: '04', title: 'Video Recommender', description: 'Find lessons for the topics you want to strengthen.' },
     summarizer: { number: '05', title: 'Video Summarizer', description: 'Keep lecture takeaways ready for review.' },
-    'library-sync': { number: '06', title: 'Library Sync', description: 'Export or restore your saved study work.' },
+    'library-sync': { number: '06', title: 'Backup & Restore', description: 'Export or restore your saved study work.' },
   };
   const meta = toolMeta[activeTool] ?? toolMeta.brainstorm;
 
@@ -44,7 +45,11 @@ const MainContent: React.FC = () => {
         <div className="min-w-0"><p className="mono-label text-swiss-red">{meta.number} / STUDY TOOLS</p><h1 className="mt-1 text-xl font-bold tracking-tight text-swiss-ink">{meta.title}</h1><p className="mt-1 text-sm text-swiss-muted">{meta.description}</p></div>
         <span className="hidden shrink-0 font-mono text-xs text-swiss-muted sm:block">COGNITO INDEX</span>
       </div>
-      <div key={activeTool} className="min-h-0 flex-1 overflow-hidden animate-fadeIn">{renderContent()}</div>
+      <div key={activeTool} className="min-h-0 flex-1 overflow-hidden animate-fadeIn">
+        <Suspense fallback={<div className="grid h-full place-items-center text-sm text-swiss-muted" role="status">Loading study tool…</div>}>
+          {renderContent()}
+        </Suspense>
+      </div>
     </div>
   );
 };
