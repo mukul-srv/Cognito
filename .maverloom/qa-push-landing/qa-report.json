@@ -1,0 +1,44 @@
+{
+  "results": [
+    {
+      "page": "home",
+      "issues": [
+        "weight: total transfer 9215 KiB (limit 3000)",
+        "weight: JavaScript 9131 KiB (limit 900)",
+        "weight: requests 1470 (limit 110)",
+        "weight: LCP 10012ms (limit 4000ms)"
+      ],
+      "warnings": [],
+      "waived": [],
+      "axe": 0,
+      "census": {
+        "families": 2,
+        "sizes": 9,
+        "radii": 1,
+        "buttons": 2
+      },
+      "weight": {
+        "total": 9435725,
+        "images": 0,
+        "largestImage": 0,
+        "js": 9349738,
+        "css": 2005,
+        "fontFiles": 2,
+        "fontFamilies": 3,
+        "requests": 1470,
+        "imagesWithoutDimensions": 0,
+        "belowFoldNotLazy": 0,
+        "cls": 0.038,
+        "lcp": 10012,
+        "totalKiB": 9215,
+        "imagesKiB": 0,
+        "largestImageKiB": 0,
+        "jsKiB": 9131,
+        "cssKiB": 2
+      },
+      "tabStops": 12
+    }
+  ],
+  "waiverErrors": [],
+  "shotErrors": []
+}
