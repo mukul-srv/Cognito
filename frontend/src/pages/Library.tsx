@@ -11,7 +11,7 @@ const Library: React.FC = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
-    <div className="relative h-screen overflow-hidden text-swiss-ink">
+    <div className="library-page-shell relative h-screen overflow-hidden text-swiss-ink">
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/35 md:hidden"
@@ -19,13 +19,8 @@ const Library: React.FC = () => {
         />
       )}
 
-      <div className="relative z-10 flex h-screen gap-0">
-        <div
-          className={`
-            fixed inset-y-0 left-0 z-40 transition-transform duration-300 ease-out md:relative md:inset-auto
-            ${sidebarOpen ? 'translate-x-0' : '-translate-x-[110%] md:translate-x-0'}
-          `}
-        >
+      <div className="library-page-layout relative z-10 flex h-screen gap-0">
+        <div className={`library-sidebar-shell ${sidebarOpen ? 'is-open' : ''}`}>
           <Sidebar
             onNavigate={() => setSidebarOpen(false)}
             collapsed={sidebarCollapsed}
@@ -33,7 +28,7 @@ const Library: React.FC = () => {
           />
         </div>
 
-        <main role="main" aria-label="Library workspace" className="relative flex min-w-0 flex-1 flex-col overflow-hidden border-l-2 border-swiss-ink bg-swiss-bg">
+        <main role="main" aria-label="Library workspace" className="library-main-shell relative flex min-w-0 flex-1 flex-col overflow-hidden border-l-2 border-swiss-ink bg-swiss-bg">
           <AppShellHeader
             subtitle="Your study workspace"
             active="library"

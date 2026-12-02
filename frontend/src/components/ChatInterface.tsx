@@ -178,7 +178,7 @@ const ChatInterface: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-full relative">
+    <div className="library-chat-page flex flex-col h-full relative">
       {/* Optional: Add a top bar for clear messages if needed. Omitting here for clean UI, or floating it */}
       <div className="absolute top-4 right-4 z-10 flex items-center gap-3">
         <button
@@ -262,7 +262,7 @@ const ChatInterface: React.FC = () => {
       </div>
 
       {/* Floating Input Dock */}
-      <div className="absolute bottom-8 left-0 right-0 px-8 flex justify-center z-20 pointer-events-none">
+      <div className="chat-composer-wrap">
         <div className="glass-panel pointer-events-auto flex w-full max-w-3xl items-center rounded-full border border-outline/70 bg-surface/80 p-2 pl-6 shadow-[0_10px_40px_rgba(0,0,0,0.22)] transition-all hover:bg-surface-container-low">
           <textarea
             ref={inputRef}
@@ -279,6 +279,7 @@ const ChatInterface: React.FC = () => {
             <input
               type="file"
               ref={fileInputRef}
+              aria-label="Attach a study file or image"
               className="hidden"
               onChange={handleFileChange}
               accept="image/jpeg,image/png,image/webp,text/plain,.txt"

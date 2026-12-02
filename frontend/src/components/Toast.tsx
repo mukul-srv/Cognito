@@ -36,7 +36,7 @@ const ToastContainer: React.FC = () => {
           >
             <span className="material-symbols-outlined">{icon}</span>
             <p className="font-body-md text-sm">{toast.message}</p>
-            <button onClick={() => removeToast(toast.id)} className="ml-auto text-zinc-300 hover:text-white">
+            <button aria-label="Dismiss notification" onClick={() => removeToast(toast.id)} className="ml-auto text-zinc-300 hover:text-white">
               <span className="material-symbols-outlined text-sm">close</span>
             </button>
           </div>

@@ -73,153 +73,22 @@ const VideoSummarizer: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-full p-8 max-w-5xl mx-auto overflow-y-auto w-full">
-      <h2 className="font-headline-lg text-headline-lg text-on-surface mb-8 text-center">Video Summarizer</h2>
-
-      {/* Input */}
-      <div className="mb-10 w-full max-w-3xl mx-auto">
-        <div className="glass-panel rounded-3xl border border-outline/70 p-8 shadow-[0_10px_40px_rgba(0,0,0,0.2)] transition-all hover:bg-surface-container-low/70">
-          <div className={`glass-card relative mb-6 flex items-center rounded-full p-2 pl-6 transition-all ${
-            error ? 'border border-red-500/50 shadow-[0_0_20px_rgba(239,68,68,0.2)]' : 'border border-outline/70'
-          }`}>
-            <span className="material-symbols-outlined mr-2 text-on-surface-variant">movie</span>
-            <input
-              type="text"
-              className="flex-grow border-none bg-transparent py-2 font-body-md text-on-surface outline-none placeholder:text-on-surface-variant focus:ring-0"
-              aria-label="YouTube video URL"
-              placeholder="Paste YouTube video URL here..."
-              value={videoUrl}
-              onChange={(e) => {
-                setVideoUrl(e.target.value);
-                setError('');
-              }}
-              onKeyDown={handleKeyDown}
-            />
-          </div>
-
-          {error && <p className="text-red-400 text-sm mb-6 text-center">{error}</p>}
-
-          <button
-            aria-label={summarizing ? 'Summarizing video' : 'Start video summarization'}
-            className={`w-full py-4 rounded-full font-label-md text-white transition-all duration-300 flex items-center justify-center gap-2 ${
-              videoUrl.trim() && !summarizing
-                ? 'luminescent-button hover:scale-[1.02]'
-                : 'bg-zinc-800/50 text-zinc-500 cursor-not-allowed border border-white/5'
-            }`}
-            onClick={handleSummarize}
-            disabled={!videoUrl.trim() || summarizing}
-          >
-            {summarizing ? (
-              <>
-                <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
-                Processing Video...
-              </>
-            ) : (
-              <>
-                <span className="material-symbols-outlined text-lg">auto_awesome</span>
-                Extract Key Concepts
-              </>
-            )}
-          </button>
-
-          {summarizing && (
-            <p className="text-indigo-300 text-xs text-center mt-4 animate-pulse">This may take 30-60 seconds depending on video length...</p>
-          )}
-        </div>
-      </div>
-
-      {/* Empty state */}
-      {videoSummaries.length === 0 && !summarizing && (
-        <div className="flex-1 flex items-center justify-center py-10">
-          <div className="text-center max-w-lg">
-            <div className="relative inline-block mb-8">
-              <div className="w-24 h-24 rounded-full glass-panel flex items-center justify-center shadow-[0_0_40px_rgba(251,171,255,0.15)]">
-                <span className="material-symbols-outlined text-5xl text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>smart_display</span>
-              </div>
-              <div className="absolute inset-0 w-24 h-24 rounded-full bg-secondary/10 pulse-ring" />
-            </div>
-            <h3 className="font-headline-md text-xl text-on-surface mb-3">Distill Long Lectures</h3>
-            <p className="text-zinc-400 font-body-md leading-relaxed">
-              Paste a YouTube URL and our AI will synthesize the core arguments, definitions, and formulas into an easily digestible study guide.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Results */}
-      {videoSummaries.length > 0 && (
-        <div className="flex-1 w-full pb-12">
-          <h3 className="font-headline-md text-2xl text-on-surface mb-8 text-center">Generated Summaries</h3>
-
-          <div className="space-y-8 max-w-4xl mx-auto">
-            {[...videoSummaries].reverse().map((summary: VideoSummary) => {
-              const videoId = getYoutubeVideoId(summary.videoUrl);
-
-              return (
-                <div key={summary.id} className="glass-card rounded-3xl p-6 md:p-8 animate-fadeIn hover:-translate-y-1 transition-transform duration-300">
-                  <div className="flex flex-col md:flex-row gap-6 mb-6 pb-6 border-b border-white/5">
-                    {videoId && (
-                      <div className="md:w-1/3 flex-shrink-0">
-                        <div className="aspect-video rounded-2xl overflow-hidden shadow-[0_5px_20px_rgba(0,0,0,0.3)] bg-zinc-900 relative group">
-                          <img
-                            src={`https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`}
-                            alt={summary.videoTitle || 'YouTube Thumbnail'}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
-                            }}
-                          />
-                          <a
-                            href={summary.videoUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-[2px]"
-                          >
-                             <div className="w-12 h-12 rounded-full bg-rose-500/80 flex items-center justify-center text-white">
-                               <span className="material-symbols-outlined text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
-                             </div>
-                          </a>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="md:w-2/3 flex flex-col justify-center">
-                      <h4 className="font-headline-md text-xl text-on-surface mb-2">
-                        {summary.videoTitle || 'Video Summary'}
-                      </h4>
-                      <p className="text-zinc-500 text-sm font-body-md mb-4 flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[16px]">schedule</span>
-                        {summary.timestamp.toLocaleString()}
-                      </p>
-                      <a
-                        href={summary.videoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-indigo-400 font-label-md text-sm hover:text-indigo-300 transition-colors"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">open_in_new</span>
-                        Open Original Video
-                      </a>
-                    </div>
-                  </div>
-
-                  <div className="glass-panel rounded-2xl p-6 md:p-8">
-                    <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
-                      <div className="w-10 h-10 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400">
-                        <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>description</span>
-                      </div>
-                      <h5 className="font-label-md text-lg text-white">Core Insights</h5>
-                    </div>
-                    <div className="text-zinc-300 whitespace-pre-wrap markdown font-body-md leading-relaxed text-sm">
-                      {summary.summary}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+    <div className="library-tool-page library-summarizer-page summarizer-tool-page">
+      <header className="tool-workspace-heading"><div><p className="tool-eyebrow">METHOD / LECTURE NOTES</p><h2>Video Summarizer</h2><p>Turn a long video into key ideas you can review and keep in your index.</p></div><span className="tool-heading-mark material-symbols-outlined" aria-hidden="true">subtitles</span></header>
+      <section className="summarizer-input-panel" aria-label="Summarize a YouTube video">
+        <div className="summarizer-input-copy"><span className="tool-eyebrow">PASTE A VIDEO LINK</span><h3>Keep the ideas. Skip the rewind.</h3><p>Paste a YouTube URL to create a study summary with its core concepts.</p></div>
+        <div className="summarizer-url-row"><span className="material-symbols-outlined" aria-hidden="true">link</span><input type="url" value={videoUrl} aria-label="YouTube video URL" placeholder="https://youtube.com/watch?v=…" onChange={(event) => { setVideoUrl(event.target.value); setError(''); }} onKeyDown={handleKeyDown} /><button type="button" className="swiss-btn-primary" aria-label={summarizing ? 'Summarizing video' : 'Start video summarization'} onClick={handleSummarize} disabled={!videoUrl.trim() || summarizing}>{summarizing ? <><span className="tool-spinner" />Processing</> : <>Create notes <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span></>}</button></div>
+        {error && <div className="tool-error-banner" role="alert"><span className="material-symbols-outlined" aria-hidden="true">error</span><p>{error}</p></div>}
+        {summarizing && <div className="summarizer-progress"><span className="summarizer-progress-line" /><span>Preparing the video notes. This can take 30–60 seconds.</span></div>}
+      </section>
+      <section className="summarizer-results" aria-label="Saved video summaries" aria-live="polite">
+        <div className="summarizer-results-heading"><div><p className="tool-eyebrow">SAVED IN YOUR INDEX</p><h3>Lecture notes <span>{String(videoSummaries.length).padStart(2, '0')}</span></h3></div></div>
+        {videoSummaries.length === 0 && !summarizing && <div className="tool-empty-card summarizer-empty-card"><span className="material-symbols-outlined" aria-hidden="true">auto_stories</span><div><h4>Your notes will appear here</h4><p>Add a YouTube video to keep its summary and concepts close at hand.</p></div><span className="summarizer-empty-rule" /> </div>}
+        {videoSummaries.length > 0 && <div className="summarizer-note-list">{[...videoSummaries].reverse().map((summary: VideoSummary, index) => {
+          const videoId = getYoutubeVideoId(summary.videoUrl);
+          return <article key={summary.id} className="summarizer-note-card"><header><span className="summarizer-note-index">{String(videoSummaries.length - index).padStart(2, '0')}</span>{videoId && <a className="summarizer-thumbnail" href={summary.videoUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${summary.videoTitle || 'video'} on YouTube`}><img src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`} alt="" loading="lazy" /><span className="material-symbols-outlined" aria-hidden="true">play_arrow</span></a>}<div className="summarizer-note-meta"><p className="tool-eyebrow">VIDEO SUMMARY</p><h4>{summary.videoTitle || 'Video Summary'}</h4><time>{summary.timestamp.toLocaleString()}</time><a href={summary.videoUrl} target="_blank" rel="noopener noreferrer">Open original video <span className="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a></div></header><div className="summarizer-insights"><div className="summarizer-insights-heading"><span className="material-symbols-outlined" aria-hidden="true">subject</span><h5>Core insights</h5></div><div className="markdown">{summary.summary}</div></div></article>;
+        })}</div>}
+      </section>
     </div>
   );
 };
