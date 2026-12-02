@@ -11,7 +11,7 @@ const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({ active }) => {
   const { setActiveTool } = useApp();
   return (
     <div
-      className="flex w-fit shrink-0 items-center"
+      className="workspace-switcher flex w-fit shrink-0 items-center"
       style={{ border: '2px solid #141414', borderRadius: 4, overflow: 'hidden' }}
     >
       <Link

@@ -35,16 +35,16 @@ const FocusPopup: React.FC = () => {
 
   const phaseLabel = timer.phase === 'focus' ? 'Deep Focus' : 'Recharge';
   const canResume = !timer.isRunning && secondsLeft > 0;
+  const totalSeconds = (timer.phase === 'focus' ? timer.focusMinutes : timer.breakMinutes) * 60;
+  const progress = totalSeconds > 0 ? Math.max(0, Math.min(100, ((totalSeconds - secondsLeft) / totalSeconds) * 100)) : 0;
 
   return (
-    <div className="flex min-h-screen items-center justify-center overflow-hidden p-4 text-swiss-ink">
-      <div className="w-full max-w-sm border-2 border-swiss-ink bg-white p-6">
-        <div className="mb-6 flex items-start justify-between gap-4">
+    <div className="focus-popup-page flex min-h-screen items-center justify-center overflow-hidden p-4 text-swiss-ink">
+      <div className="focus-popup-card w-full max-w-sm border-2 border-swiss-ink bg-white p-6">
+        <div className="focus-popup-header mb-6 flex items-start justify-between gap-4">
           <div>
-            <p className="mono-label">
-              Focus Popup
-            </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight">{phaseLabel}</h1>
+            <p className="mono-label text-swiss-red">COGNITO / FOCUS FLOW</p>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight">{phaseLabel}</h1>
           </div>
           <button
             onClick={() => window.close()}
@@ -55,19 +55,18 @@ const FocusPopup: React.FC = () => {
           </button>
         </div>
 
-        <div className="border border-swiss-ink bg-swiss-bg p-5 text-center">
-          <div className="mx-auto mb-5 flex h-32 w-32 items-center justify-center rounded-full border-2 border-swiss-ink bg-white">
-            <div>
-              <p className="mono-label">{timer.phase}</p>
-              <p className="mt-2 text-4xl font-semibold tracking-tight">{timerLabel}</p>
+        <div className="focus-popup-clock-panel border border-swiss-ink bg-swiss-bg p-5 text-center">
+          <div className="focus-popup-clock mx-auto mb-5 flex h-36 w-36 items-center justify-center" style={{ '--timer-progress': `${progress}%` } as React.CSSProperties}>
+            <div className="focus-popup-clock-face">
+              <p className="mono-label">{timer.phase === 'focus' ? 'FOCUS' : 'BREAK'}</p>
+              <p className="mt-2 text-4xl font-bold tracking-tight">{timerLabel}</p>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-on-surface">{timer.task || 'Deep Work Session'}</p>
-            <p className="text-sm text-on-surface-variant">
-              {timer.focusMinutes}m focus / {timer.breakMinutes}m break
-            </p>
+          <div className="focus-popup-task space-y-2">
+            <p className="text-sm font-semibold text-on-surface">{timer.task || 'Deep Work Session'}</p>
+            <p className="mono-label">{timer.focusMinutes}m focus <span>/</span> {timer.breakMinutes}m break</p>
+            <span className={`focus-live-state ${timer.isRunning ? 'is-running' : ''}`}><i />{timer.isRunning ? 'Running' : 'Paused'}</span>
           </div>
         </div>
 

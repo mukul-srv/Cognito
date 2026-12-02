@@ -29,7 +29,7 @@ const AppShellHeader: React.FC<AppShellHeaderProps> = ({
   return (
     <header
       style={{ borderBottom: '2px solid #141414' }}
-      className="relative z-40 shrink-0 bg-white px-4 py-3 md:px-8"
+      className="app-shell-header relative z-40 shrink-0 bg-white px-4 py-3 md:px-8"
     >
       <div className="mx-auto flex w-full max-w-[1380px] items-center gap-3 md:gap-5">
         {/* Left: hamburger (mobile) + wordmark */}
