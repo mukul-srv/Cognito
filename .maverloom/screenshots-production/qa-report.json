@@ -1,0 +1,46 @@
+{
+  "results": [
+    {
+      "page": "home",
+      "issues": [
+        "desktop: 0 h1",
+        "desktop: console errors [\"Error: @clerk/clerk-react: The publishableKey passed to Clerk is invalid. You can get your Publishable key at https://dashboard.clerk.com/last-active?path=api-keys. (key=pk_test_ci_placeholder)\\n    at Object.throwInvalidPublishableKeyError (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:59:1312)\\n    at v0 (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:74:58542)\\n    at vs (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:39:17101)\\n    at Wd (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:44319)\\n    at zd (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:39986)\\n    at Rm (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:39914)\\n    at Si (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:39767)\\n    at Vs (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:36096)\\n    at Ud (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:35044)\\n    at Y (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:26:1602)\",\"Error: @clerk/clerk-react: The publishableKey passed to Clerk is invalid. You can get your Publishable key at https://dashboard.clerk.com/last-active?path=api-keys. (key=pk_test_ci_placeholder)\"]",
+        "mobile: 0 h1",
+        "mobile: console errors [\"Error: @clerk/clerk-react: The publishableKey passed to Clerk is invalid. You can get your Publishable key at https://dashboard.clerk.com/last-active?path=api-keys. (key=pk_test_ci_placeholder)\\n    at Object.throwInvalidPublishableKeyError (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:59:1312)\\n    at v0 (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:74:58542)\\n    at vs (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:39:17101)\\n    at Wd (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:44319)\\n    at zd (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:39986)\\n    at Rm (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:39914)\\n    at Si (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:39767)\\n    at Vs (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:36096)\\n    at Ud (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:35044)\\n    at Y (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:26:1602)\",\"Error: @clerk/clerk-react: The publishableKey passed to Clerk is invalid. You can get your Publishable key at https://dashboard.clerk.com/last-active?path=api-keys. (key=pk_test_ci_placeholder)\"]",
+        "reduced: 0 h1",
+        "reduced: console errors [\"Error: @clerk/clerk-react: The publishableKey passed to Clerk is invalid. You can get your Publishable key at https://dashboard.clerk.com/last-active?path=api-keys. (key=pk_test_ci_placeholder)\\n    at Object.throwInvalidPublishableKeyError (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:59:1312)\\n    at v0 (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:74:58542)\\n    at vs (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:39:17101)\\n    at Wd (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:44319)\\n    at zd (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:39986)\\n    at Rm (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:39914)\\n    at Si (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:39767)\\n    at Vs (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:36096)\\n    at Ud (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:41:35044)\\n    at Y (http://127.0.0.1:4173/assets/index-CUcu2fLE.js:26:1602)\",\"Error: @clerk/clerk-react: The publishableKey passed to Clerk is invalid. You can get your Publishable key at https://dashboard.clerk.com/last-active?path=api-keys. (key=pk_test_ci_placeholder)\"]"
+      ],
+      "warnings": [],
+      "waived": [],
+      "axe": 0,
+      "census": {
+        "families": 0,
+        "sizes": 0,
+        "radii": 0,
+        "buttons": 0
+      },
+      "weight": {
+        "total": 98100,
+        "images": 0,
+        "largestImage": 0,
+        "js": 85256,
+        "css": 10551,
+        "fontFiles": 0,
+        "fontFamilies": 3,
+        "requests": 7,
+        "imagesWithoutDimensions": 0,
+        "belowFoldNotLazy": 0,
+        "cls": 0,
+        "lcp": null,
+        "totalKiB": 96,
+        "imagesKiB": 0,
+        "largestImageKiB": 0,
+        "jsKiB": 83,
+        "cssKiB": 10
+      },
+      "tabStops": 0
+    }
+  ],
+  "waiverErrors": [],
+  "shotErrors": []
+}
