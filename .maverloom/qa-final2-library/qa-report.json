@@ -1,0 +1,52 @@
+{
+  "results": [
+    {
+      "page": "library",
+      "issues": [
+        "desktop: 1 controls without accessible name",
+        "desktop: empty visual [\"svg (1 colours, 100.0% one colour)\"]",
+        "weight: total transfer 9819 KiB (limit 3000)",
+        "weight: JavaScript 9735 KiB (limit 900)",
+        "weight: requests 1484 (limit 110)",
+        "mobile: 1 controls without accessible name",
+        "mobile: text under 12px [\"a.block 0px\",\"span 10px\",\"button.glass-panel 0px\",\"p.font-body-lg 11px\"]",
+        "reduced: 1 controls without accessible name"
+      ],
+      "warnings": [
+        "census: 13 distinct font sizes",
+        "census: 10 distinct button looks",
+        "census: heading steps under 1.15x [\"h1 25px vs h2 39px\"]"
+      ],
+      "waived": [],
+      "axe": 0,
+      "census": {
+        "families": 3,
+        "sizes": 13,
+        "radii": 1,
+        "buttons": 10
+      },
+      "weight": {
+        "total": 10055077,
+        "images": 0,
+        "largestImage": 0,
+        "js": 9969136,
+        "css": 1959,
+        "fontFiles": 2,
+        "fontFamilies": 3,
+        "requests": 1484,
+        "imagesWithoutDimensions": 0,
+        "belowFoldNotLazy": 0,
+        "cls": 0.003,
+        "lcp": 2316,
+        "totalKiB": 9819,
+        "imagesKiB": 0,
+        "largestImageKiB": 0,
+        "jsKiB": 9735,
+        "cssKiB": 2
+      },
+      "tabStops": 14
+    }
+  ],
+  "waiverErrors": [],
+  "shotErrors": []
+}
