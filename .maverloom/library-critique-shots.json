@@ -1,0 +1,4 @@
+[
+  {"name":"library-brainstorm-desktop","page":"http://127.0.0.1:5173/library","viewport":[1440,900],"wait":500},
+  {"name":"library-brainstorm-mobile","page":"http://127.0.0.1:5173/library","viewport":[390,844],"wait":500}
+]
