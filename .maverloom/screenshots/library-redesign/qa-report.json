@@ -1,0 +1,57 @@
+{
+  "results": [
+    {
+      "page": "library",
+      "issues": [
+        "desktop: 1 controls without accessible name",
+        "desktop: empty visual [\"svg (1 colours, 100.0% one colour)\"]",
+        "weight: total transfer 9784 KiB (limit 3000)",
+        "weight: JavaScript 9700 KiB (limit 900)",
+        "weight: requests 1484 (limit 110)",
+        "mobile: 1 controls without accessible name",
+        "mobile: clipped/off-screen content [\"p.mono-label\",\"h2\",\"button.library-sidebar-toggle\",\"button.library-tool-item\"]",
+        "mobile: nested vertical scroll [\"div.flex-grow\"]",
+        "mobile: text under 12px [\"span.library-tool-number 10px\",\"span.library-tool-description 10px\",\"strong 11px\",\"small 9px\"]",
+        "mobile: touch targets under 44px [\"button.rounded 32x32\",\"a.block 40x44\",\"button.swiss-btn-muted 40x44\",\"button.glass-panel 43x34\"]",
+        "reduced: 1 controls without accessible name",
+        "reflow 320px: clipped content [\"p.mono-label\",\"h2\",\"button.library-sidebar-toggle\",\"button.library-tool-item\"]"
+      ],
+      "warnings": [
+        "census: 13 distinct font sizes",
+        "census: 10 distinct button looks",
+        "census: heading steps under 1.15x [\"h1 25px vs h2 39px\"]",
+        "mobile: text covered by another element [\"span \\\"04\\\" under strong (100%)\",\"button.glass-panel \\\"What assumptions am \\\" under button.library-info-compact-trigger (33%)\",\"p \\\"Hello! I'm Cognito, \\\" under textarea.flex-grow (67%)\"]"
+      ],
+      "waived": [],
+      "axe": 0,
+      "census": {
+        "families": 3,
+        "sizes": 13,
+        "radii": 1,
+        "buttons": 10
+      },
+      "weight": {
+        "total": 10018389,
+        "images": 0,
+        "largestImage": 0,
+        "js": 9932425,
+        "css": 1982,
+        "fontFiles": 2,
+        "fontFamilies": 3,
+        "requests": 1484,
+        "imagesWithoutDimensions": 0,
+        "belowFoldNotLazy": 0,
+        "cls": 0.003,
+        "lcp": 2076,
+        "totalKiB": 9784,
+        "imagesKiB": 0,
+        "largestImageKiB": 0,
+        "jsKiB": 9700,
+        "cssKiB": 2
+      },
+      "tabStops": 14
+    }
+  ],
+  "waiverErrors": [],
+  "shotErrors": []
+}

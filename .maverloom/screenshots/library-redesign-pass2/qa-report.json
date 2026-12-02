@@ -1,0 +1,59 @@
+{
+  "results": [
+    {
+      "page": "library",
+      "issues": [
+        "axe serious color-contrast (1): .library-info-kicker",
+        "desktop: 1 controls without accessible name",
+        "desktop: empty visual [\"svg (1 colours, 100.0% one colour)\"]",
+        "weight: total transfer 9783 KiB (limit 3000)",
+        "weight: JavaScript 9699 KiB (limit 900)",
+        "weight: requests 1484 (limit 110)",
+        "weight: LCP 9288ms (limit 4000ms)",
+        "mobile: 1 controls without accessible name",
+        "mobile: clipped/off-screen content [\"p.mono-label\",\"h2\",\"button.library-sidebar-toggle\",\"button.library-tool-item\"]",
+        "mobile: nested vertical scroll [\"div.flex-grow\"]",
+        "mobile: text under 12px [\"span.library-tool-number 10px\",\"span.library-tool-description 10px\",\"strong 11px\",\"small 9px\"]",
+        "mobile: touch targets under 44px [\"button.rounded 32x32\",\"a.block 40x44\",\"button.swiss-btn-muted 40x44\",\"button.glass-panel 43x34\"]",
+        "reduced: 1 controls without accessible name",
+        "reflow 320px: clipped content [\"p.mono-label\",\"h2\",\"button.library-sidebar-toggle\",\"button.library-tool-item\"]"
+      ],
+      "warnings": [
+        "census: 13 distinct font sizes",
+        "census: 10 distinct button looks",
+        "census: heading steps under 1.15x [\"h1 25px vs h2 39px\"]",
+        "mobile: text covered by another element [\"span \\\"04\\\" under strong (100%)\",\"button.glass-panel \\\"What assumptions am \\\" under button.library-info-compact-trigger (33%)\",\"p \\\"Hello! I'm Cognito, \\\" under div.glass-panel (33%)\"]"
+      ],
+      "waived": [],
+      "axe": 1,
+      "census": {
+        "families": 3,
+        "sizes": 13,
+        "radii": 1,
+        "buttons": 10
+      },
+      "weight": {
+        "total": 10017948,
+        "images": 0,
+        "largestImage": 0,
+        "js": 9931983,
+        "css": 1982,
+        "fontFiles": 2,
+        "fontFamilies": 3,
+        "requests": 1484,
+        "imagesWithoutDimensions": 0,
+        "belowFoldNotLazy": 0,
+        "cls": 0.003,
+        "lcp": 9288,
+        "totalKiB": 9783,
+        "imagesKiB": 0,
+        "largestImageKiB": 0,
+        "jsKiB": 9699,
+        "cssKiB": 2
+      },
+      "tabStops": 14
+    }
+  ],
+  "waiverErrors": [],
+  "shotErrors": []
+}
