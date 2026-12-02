@@ -1,0 +1,45 @@
+{
+  "results": [
+    {
+      "page": "focus-popup",
+      "issues": [
+        "desktop: empty visual [\"svg (1 colours, 100.0% one colour)\"]",
+        "weight: total transfer 3107 KiB (limit 3000)",
+        "weight: JavaScript 2316 KiB (limit 900)",
+        "weight: LCP 7888ms (limit 4000ms)",
+        "mobile: touch targets under 44px [\"button.swiss-btn-muted 36x44\"]"
+      ],
+      "warnings": [],
+      "waived": [],
+      "axe": 0,
+      "census": {
+        "families": 3,
+        "sizes": 5,
+        "radii": 1,
+        "buttons": 3
+      },
+      "weight": {
+        "total": 3181269,
+        "images": 0,
+        "largestImage": 0,
+        "js": 2371328,
+        "css": 1959,
+        "fontFiles": 3,
+        "fontFamilies": 3,
+        "requests": 32,
+        "imagesWithoutDimensions": 0,
+        "belowFoldNotLazy": 0,
+        "cls": 0,
+        "lcp": 7888,
+        "totalKiB": 3107,
+        "imagesKiB": 0,
+        "largestImageKiB": 0,
+        "jsKiB": 2316,
+        "cssKiB": 2
+      },
+      "tabStops": 12
+    }
+  ],
+  "waiverErrors": [],
+  "shotErrors": []
+}

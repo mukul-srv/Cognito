@@ -1,0 +1,49 @@
+{
+  "results": [
+    {
+      "page": "dashboard",
+      "issues": [
+        "weight: total transfer 9194 KiB (limit 3000)",
+        "weight: JavaScript 9110 KiB (limit 900)",
+        "weight: requests 1471 (limit 110)",
+        "weight: LCP 9540ms (limit 4000ms)",
+        "mobile: nested vertical scroll [\"main.min-h-0\"]",
+        "mobile: text under 12px [\"a.block 0px\"]",
+        "mobile: touch targets under 44px [\"a.block 40x44\",\"button.swiss-btn-muted 40x44\"]"
+      ],
+      "warnings": [
+        "census: 6 distinct button looks"
+      ],
+      "waived": [],
+      "axe": 0,
+      "census": {
+        "families": 2,
+        "sizes": 7,
+        "radii": 1,
+        "buttons": 6
+      },
+      "weight": {
+        "total": 9414716,
+        "images": 0,
+        "largestImage": 0,
+        "js": 9328774,
+        "css": 1959,
+        "fontFiles": 2,
+        "fontFamilies": 3,
+        "requests": 1471,
+        "imagesWithoutDimensions": 0,
+        "belowFoldNotLazy": 0,
+        "cls": 0,
+        "lcp": 9540,
+        "totalKiB": 9194,
+        "imagesKiB": 0,
+        "largestImageKiB": 0,
+        "jsKiB": 9110,
+        "cssKiB": 2
+      },
+      "tabStops": 14
+    }
+  ],
+  "waiverErrors": [],
+  "shotErrors": []
+}
