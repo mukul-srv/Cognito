@@ -265,20 +265,24 @@ app.use((error, _req, res, _next) => {
   return res.status(500).json({ error: 'Unexpected server error.' });
 });
 
-const server = app.listen(PORT, () => console.log(`Cognito backend listening on port ${PORT}`));
+if (require.main === module) {
+  const server = app.listen(PORT, () => console.log(`Cognito backend listening on port ${PORT}`));
 
-function shutdown(signal) {
-  console.log(`${signal} received; closing server.`);
-  server.close(() => process.exit(0));
-  setTimeout(() => process.exit(1), 10_000).unref();
+  function shutdown(signal) {
+    console.log(`${signal} received; closing server.`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(1), 10_000).unref();
+  }
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('uncaughtException', (error) => {
+    console.error('Uncaught exception:', error);
+    process.exit(1);
+  });
+  process.on('unhandledRejection', (reason) => {
+    console.error('Unhandled rejection:', reason);
+    process.exit(1);
+  });
 }
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('uncaughtException', (error) => {
-  console.error('Uncaught exception:', error);
-  process.exit(1);
-});
-process.on('unhandledRejection', (reason) => {
-  console.error('Unhandled rejection:', reason);
-  process.exit(1);
-});
+
+module.exports = app;
