@@ -1,26 +1,14 @@
-<div align="center">
+# Cognito
 
-# COGNITO
+![Cognito study desk with a red index tab moving between ruled notes](docs/readme/banner.svg)
 
-### A calmer workspace for focused learning.
+Which topic took the longest, and how often did you get it right? Cognito turns a practice log into a starting point for your next study session. Ask follow-up questions, find a video lesson and set a focus timer.
 
-A Swiss Index inspired study desk for asking better questions, finding knowledge gaps, discovering lessons, and keeping your work in one place.
+[Run the demo](#local-demo-no-login) · [Deployment guide](docs/development.md) · [API reference](#api-reference)
 
-[Explore the app](#the-workspace) · [Run the open demo](#local-demo-no-login) · [Configure production](#production-deployment-login-required)
+<details>
+<summary>See the desk, dashboard and study workspace</summary>
 
-<br />
-
-![React](https://img.shields.io/badge/React-18-202020?style=flat-square&logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-202020?style=flat-square&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-6-202020?style=flat-square&logo=vite&logoColor=white)
-
-</div>
-
----
-
-## The workspace
-
-Cognito brings the small rituals of studying into one practical workspace. The interface uses a warm paper canvas, precise rules, red index markers, and compact typography to make each tool feel part of the same desk.
 
 <div align="center">
 
@@ -38,6 +26,7 @@ Cognito brings the small rituals of studying into one practical workspace. The i
 Study workspace — AI Brainstorm
 
 </div>
+</details>
 
 ## What you can do
 
@@ -52,7 +41,9 @@ Study workspace — AI Brainstorm
 
 Study history and library data are stored in the browser’s local storage. They are specific to that browser profile and are not synced across devices.
 
-## Choose the right server
+<details>
+<summary>Local demo vs. production</summary>
+
 
 | | **Local demo** | **Production site** |
 |---|---|---|
@@ -64,6 +55,8 @@ Study history and library data are stored in the browser’s local storage. They
 
 > **No production hostname is configured in this repository.** The production URL is the domain assigned to your frontend deployment. Add that origin to the backend’s `CORS_ORIGINS` setting.
 
+</details>
+
 ## Local demo, no login
 
 ### Requirements
@@ -71,42 +64,44 @@ Study history and library data are stored in the browser’s local storage. They
 - Node.js 20.9 or newer
 - Python 3.11 or newer for CSV analysis and Python-backed video features
 
-### 1. Install dependencies
+From the repository root:
 
 ```sh
 cd frontend
 npm ci
-```
-
-If you want to run the API too, install its Node and Python packages:
-
-```sh
-cd ../backend
-npm ci
-python -m pip install -r requirements.txt
-```
-
-### 2. Start the frontend
-
-```sh
-cd ../frontend
 npm run dev
 ```
 
-Open **http://localhost:5173**. This local Vite development server is permanently configured as an open UX demo: no login, signup, Clerk account, or API key is needed to explore the interface.
+Open [localhost:5173](http://localhost:5173). The React and Vite demo needs no account or API keys.
 
-### 3. Optional: start the API
+### Analyze a practice log
 
-In another terminal:
+![File Analyzer sends a CSV to the Express API. Python groups results by topic to report accuracy and time.](docs/readme/analysis.svg)
+
+Save this as `practice.csv` and upload it in **File Analyzer** after starting the API. Use `1` for correct, `0` for incorrect and seconds for `Time_Taken`.
+
+```csv
+Topic,Correct,Time_Taken
+Fractions,1,24
+Decimals,1,19
+Fractions,0,54
+```
+
+Start the API in a second terminal from the repository root:
 
 ```sh
 cd backend
+npm ci
+python -m pip install -r requirements.txt
 npm start
 ```
 
 The API listens on **http://localhost:3030** by default. Check it at [http://localhost:3030/health](http://localhost:3030/health). Provider-backed AI and video actions stay disabled in local development unless you opt in; the interface and local CSV analyzer remain available for UX testing.
 
-Create `backend/.env` for optional local provider configuration (provider calls remain disabled unless you opt in):
+<details>
+<summary>Enable AI and video tools locally</summary>
+
+Create `backend/.env` and set `COGNITO_ENABLE_LOCAL_AI=true` to opt in:
 
 ```dotenv
 GROQ_API_KEY=your-groq-key
@@ -135,9 +130,16 @@ VITE_CLOUDINARY_CLOUD_NAME=your-cloud-name
 VITE_CLOUDINARY_UPLOAD_PRESET=your-unsigned-upload-preset
 ```
 
+</details>
+
 ## Production deployment, login required
 
-Production builds use Clerk. Configure the production frontend environment before building:
+Production builds use Clerk. Follow the [deployment checklist](docs/development.md) and keep secret keys on the API server.
+
+<details>
+<summary>Frontend, API and Docker configuration</summary>
+
+Configure the production frontend environment before building:
 
 ```dotenv
 VITE_CLERK_PUBLISHABLE_KEY=pk_live_your-clerk-publishable-key
@@ -180,6 +182,8 @@ docker run --env-file backend/.env.production -p 3030:3030 cognito-api
 Keep the frontend and API on their respective deployment URLs; put the API URL in `VITE_API_BASE_URL` before building the frontend.
 
 To inspect a production build locally, run `npm run preview` after configuring a Clerk publishable key. Vite preview runs the production build, so it **does require sign-in**.
+
+</details>
 
 ## API reference
 

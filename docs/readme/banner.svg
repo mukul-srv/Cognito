@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260" width="960" height="260">
+  <title>Cognito — study index</title>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #tab { animation: file 4s ease-in-out; }
+      @keyframes file { 30%,45% { transform: translateY(-52px) } 65%,80% { transform: translateY(52px) } }
+    }
+  </style>
+  <rect width="960" height="260" fill="#f5f1e7"/>
+  <path d="M32 72H928M32 228H928M630 32V228" stroke="#24221e" stroke-width="2"/>
+  <g font-family="monospace" font-size="22" fill="#25231e">
+    <text x="34" y="56">01 / STUDY INDEX</text><text x="664" y="56">DESK NOTES</text>
+    <text x="664" y="106">Question</text><text x="664" y="158">Review</text><text x="664" y="210">Focus</text>
+  </g>
+  <text x="28" y="188" font-family="Arial, sans-serif" font-size="122" letter-spacing="-7" font-weight="bold" fill="#20201e">COGNITO</text>
+  <path d="M630 124H928M630 176H928" stroke="#9e998e"/>
+  <path id="tab" fill="#d43520" d="M846 131H928V169H846L862 150Z"/>
+</svg>
