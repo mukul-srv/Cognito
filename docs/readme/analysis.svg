@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="186" viewBox="0 0 960 186">
+  <title>From practice log to topic results</title>
+  <rect width="960" height="186" fill="#f5f1e7"/>
+  <path d="M28 69H932M28 158H932M311 26V158M630 26V158" stroke="#24221e" stroke-width="2"/>
+  <g font-family="monospace" font-size="23" fill="#ac2814">
+    <text x="30" y="52">01 / CSV</text><text x="336" y="52">02 / EXPRESS</text><text x="655" y="52">03 / PYTHON</text>
+  </g>
+  <g font-family="Arial, sans-serif" font-weight="bold" font-size="29" fill="#20201e">
+    <text x="30" y="123">File Analyzer</text><text x="336" y="123">Upload API</text><text x="655" y="123">Accuracy + time</text>
+  </g>
+  <path d="M242 112H288L276 100M288 112L276 124M551 112H597L585 100M597 112L585 124" fill="none" stroke="#d43520" stroke-width="4"/>
+</svg>
