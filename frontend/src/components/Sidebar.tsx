@@ -75,7 +75,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onNavigate, collapsed = false, onTogg
       </div>
 
       {!collapsed && <div className="library-sidebar-note"><span className="library-sidebar-note-mark">{String(savedCount).padStart(2, '0')}</span><span><strong>{DEMO_MODE ? 'Local study index' : 'Your study index'}</strong><small>{savedCount === 1 ? '1 saved item' : `${savedCount} saved items`} · {DEMO_MODE ? 'stored in this browser' : 'stored in your browser'}</small></span></div>}
-      <div className="library-sidebar-logout">{DEMO_MODE ? <button onClick={() => navigate('/')} className="library-logout-button" aria-label="Log out"><LogOut size={16} />{!collapsed && <span>Back to home</span>}</button> : <ProductionLogout collapsed={collapsed} />}</div>
+      <div className="library-sidebar-logout">{DEMO_MODE ? <button onClick={() => navigate('/')} className="library-logout-button" aria-label="Back to home"><LogOut size={16} />{!collapsed && <span>Back to home</span>}</button> : <ProductionLogout collapsed={collapsed} />}</div>
     </nav>
   );
 };

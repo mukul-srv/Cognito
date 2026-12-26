@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import WorkspaceSwitcher from './WorkspaceSwitcher';
-import { LogOut, Menu, Timer } from 'lucide-react';
+import { Home, LogOut, Menu, Timer } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useClerk } from '@clerk/clerk-react';
 import { DEMO_MODE } from '../config/auth';
@@ -78,9 +78,9 @@ const AppShellHeader: React.FC<AppShellHeaderProps> = ({
           {DEMO_MODE ? <button
             onClick={onLogout}
             className="swiss-btn-muted flex items-center gap-2 px-3 py-2"
-            aria-label="Log out"
+            aria-label="Back to home"
           >
-            <LogOut size={14} /> <span className="hidden sm:inline">Logout</span>
+            <Home size={14} /> <span className="hidden sm:inline">Home</span>
           </button> : <ProductionLogout />}
         </div>
       </div>

@@ -9,6 +9,7 @@ import {
   FocusSession,
   LibraryBackupPayload,
 } from '../types';
+import { isTopicStats, type TopicStat } from '../analyzer';
 import { useApiStorageNamespace } from '../auth/ApiAuthContext';
 
 interface AppContextType {
@@ -22,7 +23,7 @@ interface AppContextType {
 
   // Analyzer
   analysisResults: AnalysisResult[];
-  addAnalysisResult: (fileName: string, fileType: string, fileSize: string, analysisData: string[]) => void;
+  addAnalysisResult: (fileName: string, fileType: string, fileSize: string, analysisData: string[], topicStats?: TopicStat[]) => void;
 
   // Video Recommender
   videoRecommendations: VideoRecommendation[];
@@ -106,7 +107,8 @@ const isMessage = (value: unknown): value is Message => {
 const isAnalysisResult = (value: unknown): value is AnalysisResult => isRecord(value) &&
   typeof value.id === 'string' && typeof value.fileName === 'string' && typeof value.fileType === 'string' &&
   typeof value.fileSize === 'string' && Array.isArray(value.analysisData) &&
-  value.analysisData.every((topic) => typeof topic === 'string') && asDate(value.timestamp) !== null;
+  value.analysisData.every((topic) => typeof topic === 'string') && asDate(value.timestamp) !== null &&
+  (value.topicStats === undefined || isTopicStats(value.topicStats));
 
 const isVideoRecommendation = (value: unknown): value is VideoRecommendation => isRecord(value) &&
   typeof value.topic === 'string' && typeof value.subtopic === 'string' && Array.isArray(value.videos) &&
@@ -228,13 +230,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setMessages([{ ...WELCOME_MESSAGE, id: uuidv4(), timestamp: new Date() }]);
   };
 
-  const addAnalysisResult = (fileName: string, fileType: string, fileSize: string, analysisData: string[]) => {
+  const addAnalysisResult = (fileName: string, fileType: string, fileSize: string, analysisData: string[], topicStats?: TopicStat[]) => {
     const newResult = {
       id: uuidv4(),
       fileName,
       fileType,
       fileSize,
       analysisData,
+      topicStats,
       timestamp: new Date(),
     };
     setAnalysisResults((prev) => [...prev, newResult]);

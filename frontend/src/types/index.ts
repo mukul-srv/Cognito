@@ -1,3 +1,5 @@
+import type { TopicStat } from '../analyzer';
+
 export type ToolType =
   | 'brainstorm'
   | 'focus-flow'
@@ -25,6 +27,7 @@ export interface AnalysisResult {
   fileType: string;
   fileSize: string;
   analysisData: string[];
+  topicStats?: TopicStat[];
   timestamp: Date;
 }
 

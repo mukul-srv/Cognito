@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { LibraryBackupPayload } from '../types';
+import { isTopicStats } from '../analyzer';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const hasDate = (value: unknown) => typeof value === 'string' && !Number.isNaN(Date.parse(value));
@@ -16,7 +17,8 @@ const isLibraryBackup = (value: unknown): value is LibraryBackupPayload => {
         (item.attachment.textContent === undefined || typeof item.attachment.textContent === 'string')))) &&
     Array.isArray(analysisResults) && analysisResults.every((item) => isRecord(item) && typeof item.id === 'string' &&
       typeof item.fileName === 'string' && typeof item.fileType === 'string' && typeof item.fileSize === 'string' &&
-      Array.isArray(item.analysisData) && item.analysisData.every((topic) => typeof topic === 'string') && hasDate(item.timestamp)) &&
+      Array.isArray(item.analysisData) && item.analysisData.every((topic) => typeof topic === 'string') && hasDate(item.timestamp) &&
+      (item.topicStats === undefined || isTopicStats(item.topicStats))) &&
     Array.isArray(videoRecommendations) && videoRecommendations.every((item) => isRecord(item) && typeof item.topic === 'string' &&
       typeof item.subtopic === 'string' && Array.isArray(item.videos) && item.videos.every((video) => isRecord(video) &&
         typeof video.title === 'string' && typeof video.url === 'string' && typeof video.thumbnail === 'string' && typeof video.description === 'string')) &&

@@ -1,5 +1,7 @@
 {
+  "framework": "vite",
+  "functions": { "api/summarize.js": { "maxDuration": 120 } },
   "rewrites": [
-    { "source": "/(.*)", "destination": "/" }
+    { "source": "/((?!api/).*)", "destination": "/" }
   ]
 }
