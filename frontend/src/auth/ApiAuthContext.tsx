@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '../config/auth';
 import React, { createContext, useCallback, useContext } from 'react';
 
 type ApiAuthContextValue = {
@@ -15,7 +16,7 @@ export const useApiAuthHeaders = () => {
   const auth = useContext(ApiAuthContext);
 
   return useCallback(async (): Promise<Record<string, string>> => {
-    if (import.meta.env.DEV) return {};
+    if (DEMO_MODE) return {};
     if (!auth) throw new Error('Authentication is unavailable. Please sign in again.');
 
     const token = await auth.getToken();

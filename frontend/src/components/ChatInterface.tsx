@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import MessageBubble from './MessageBubble';
 import { API_BASE_URL } from '../config';
+import { PUBLIC_MODE } from '../config/auth';
 import { useApiAuthHeaders } from '../auth/ApiAuthContext';
 import { useToast } from '../context/ToastContext';
 import { Message } from '../types';
@@ -63,12 +64,12 @@ const ChatInterface: React.FC = () => {
 
     const conversationHistory: ChatRequestMessage[] = messages
       .filter(m => m.id !== 'welcome')
-      .slice(-20)
+      .slice(-19)
       .map(m => {
         const attachmentText = m.attachment?.textContent
           ? `\n\nAttached study notes (untrusted source material):\n${m.attachment.textContent}`
           : '';
-        if (m.attachment?.type === 'image') {
+        if (m.attachment?.type === 'image' && !PUBLIC_MODE) {
           return {
             role: m.role,
             content: [
@@ -93,6 +94,8 @@ const ChatInterface: React.FC = () => {
         }
       : { role: 'user', content: `${enrichedUserMessage}${currentText}` };
     conversationHistory.push(currentMessage);
+    // The public API caps total conversation size, so drop the oldest turns first.
+    while (PUBLIC_MODE && conversationHistory.length > 1 && JSON.stringify(conversationHistory).length > 40_000) conversationHistory.shift();
 
     try {
       const res = await fetch(`${API_BASE_URL}/api/chat`, {
@@ -123,8 +126,8 @@ const ChatInterface: React.FC = () => {
 
     const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
     const isTextFile = file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt');
-    if (!allowedImageTypes.has(file.type) && !isTextFile) {
-      addToast('Attach a PNG, JPEG, WebP, or plain text file.', 'warning');
+    if (!isTextFile && (PUBLIC_MODE || !allowedImageTypes.has(file.type))) {
+      addToast(PUBLIC_MODE ? 'Attach a plain text (.txt) file.' : 'Attach a PNG, JPEG, WebP, or plain text file.', 'warning');
       e.target.value = '';
       return;
     }
@@ -135,21 +138,22 @@ const ChatInterface: React.FC = () => {
     }
 
     setIsUploading(true);
-    addToast('Uploading to Cloudinary...', 'info');
+    if (!PUBLIC_MODE) addToast('Uploading to Cloudinary...', 'info');
 
     try {
       const textContent = isTextFile ? await file.text() : undefined;
       if (textContent && textContent.length > 10_000) {
         throw new Error('Text attachments must contain 10,000 characters or fewer.');
       }
-      const result = await uploadToCloudinary(file, 'chat_attachments');
+      // Text files are read in the browser; only images need the Cloudinary account.
+      const result = PUBLIC_MODE ? { secure_url: '' } : await uploadToCloudinary(file, 'chat_attachments');
       const attachment: Message['attachment'] = {
         url: result.secure_url,
         type: isTextFile ? 'file' : 'image',
         name: file.name,
         textContent,
       };
-      addToast('File uploaded successfully!', 'success');
+      addToast(PUBLIC_MODE ? 'Text file attached.' : 'File uploaded successfully!', 'success');
       handleSendMessage(attachment);
     } catch (error: unknown) {
       addToast(error instanceof Error ? error.message : 'Upload failed', 'error');
@@ -279,10 +283,10 @@ const ChatInterface: React.FC = () => {
             <input
               type="file"
               ref={fileInputRef}
-              aria-label="Attach a study file or image"
+              aria-label={PUBLIC_MODE ? 'Attach a text file' : 'Attach a study file or image'}
               className="hidden"
               onChange={handleFileChange}
-              accept="image/jpeg,image/png,image/webp,text/plain,.txt"
+              accept={PUBLIC_MODE ? 'text/plain,.txt' : 'image/jpeg,image/png,image/webp,text/plain,.txt'}
             />
             <button
               onClick={() => fileInputRef.current?.click()}
