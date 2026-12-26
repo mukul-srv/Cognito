@@ -56,7 +56,7 @@ const VideoRecommender: React.FC = () => {
     <div className="library-tool-page library-recommender-page recommender-tool-page">
       <header className="tool-workspace-heading"><div><p className="tool-eyebrow">METHOD / GUIDED DISCOVERY</p><h2>Video Recommender</h2><p>Choose a subject and build a short path of lessons for your next study session.</p></div><span className="tool-heading-mark material-symbols-outlined" aria-hidden="true">play_lesson</span></header>
       <section className="recommender-search-panel" aria-label="Find recommended videos">
-        <div className="recommender-search-copy"><span className="tool-eyebrow">START WITH A SUBJECT</span><label htmlFor="recommend-topic">What are you learning?</label><p>Search by topic, concept, or a question you want to understand.</p></div>
+        <div className="recommender-search-copy"><span className="tool-eyebrow">START WITH A SUBJECT</span><label htmlFor="recommend-topic">What are you learning?</label><p>Search by topic, concept, or a question you want to understand. Your search is sent to YouTube.</p></div>
         <form className="recommender-search-form" onSubmit={(event) => { event.preventDefault(); void handleSearch(topic); }}>
           <span className="material-symbols-outlined" aria-hidden="true">search</span>
           <input id="recommend-topic" type="text" maxLength={200} value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="e.g. neural networks" aria-label="Search topics" />

@@ -19,6 +19,8 @@ try {
     return body;
   };
 
+  // A protected preview needs its bypass secret once; it becomes a cookie for this origin only.
+  if (process.env.VERCEL_BYPASS) await page.goto(new URL(`/?x-vercel-protection-bypass=${process.env.VERCEL_BYPASS}&x-vercel-set-bypass-cookie=true`, origin).href);
   await page.goto(new URL('/library', origin).href);
   await open('AI Brainstorm');
   await page.locator('textarea').fill('What is 17 * 23? Reply with the number.');

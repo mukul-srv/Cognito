@@ -266,7 +266,7 @@ const ChatInterface: React.FC = () => {
       </div>
 
       {/* Floating Input Dock */}
-      <div className="chat-composer-wrap">
+      <div className="chat-composer-wrap flex-wrap">
         <div className="glass-panel pointer-events-auto flex w-full max-w-3xl items-center rounded-full border border-outline/70 bg-surface/80 p-2 pl-6 shadow-[0_10px_40px_rgba(0,0,0,0.22)] transition-all hover:bg-surface-container-low">
           <textarea
             ref={inputRef}
@@ -297,13 +297,6 @@ const ChatInterface: React.FC = () => {
               <span className="material-symbols-outlined">{isUploading ? 'sync' : 'attach_file'}</span>
             </button>
             <button
-              onClick={() => addToast('Voice input coming soon!', 'info')}
-              className="rounded-full p-3 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-secondary"
-              aria-label="Voice input"
-            >
-              <span className="material-symbols-outlined">mic</span>
-            </button>
-            <button
               aria-label="Send message"
               className="luminescent-button ml-2 flex items-center justify-center rounded-full p-3 disabled:cursor-not-allowed disabled:opacity-50"
               onClick={() => void handleSendMessage()}
@@ -313,6 +306,7 @@ const ChatInterface: React.FC = () => {
             </button>
           </div>
         </div>
+        {PUBLIC_MODE && <p className="pointer-events-auto mt-2 w-full text-center text-xs text-on-surface-variant">Messages are sent to Groq to write the answer. Do not share private information.</p>}
       </div>
     </div>
   );
