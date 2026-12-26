@@ -132,6 +132,10 @@ VITE_CLOUDINARY_UPLOAD_PRESET=your-unsigned-upload-preset
 
 </details>
 
+## Public deployment, no login
+
+Deploy the `frontend/` folder to Vercel with the server-side variables `GROQ_API_KEY`, `GOOGLE_API_KEY` and `YOUTUBE_API_KEY`, and leave every `VITE_` variable unset. Chat, video search and summaries run through `frontend/api/`; CSV analysis runs in the browser. Usage caps are in `frontend/api/_lib/util.js`. `npm run smoke -- <url>` checks a deployed site with real calls.
+
 ## Production deployment, login required
 
 Production builds use Clerk. Follow the [deployment checklist](docs/development.md) and keep secret keys on the API server.
