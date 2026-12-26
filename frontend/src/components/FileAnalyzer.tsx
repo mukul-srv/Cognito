@@ -1,12 +1,10 @@
 import React, { useState, useRef } from 'react';
 import { useApp } from '../context/AppContext';
-import { API_BASE_URL } from '../config';
-import { useApiAuthHeaders } from '../auth/ApiAuthContext';
+import { analyzeCsv, SLOW_SECONDS, WEAK_ACCURACY } from '../analyzer';
 import { useToast } from '../context/ToastContext';
 import { AnalysisResult } from '../types';
 
 const FileAnalyzer: React.FC = () => {
-  const getApiAuthHeaders = useApiAuthHeaders();
   const { setActiveTool, analysisResults, addAnalysisResult, setPrefilledTopic } = useApp();
   const { addToast } = useToast();
   const [dragActive, setDragActive] = useState(false);
@@ -58,6 +56,17 @@ const FileAnalyzer: React.FC = () => {
     addToast('File selected successfully', 'success');
   };
 
+  const loadSample = async () => {
+    setError('');
+    try {
+      const res = await fetch('/sample-performance.csv');
+      if (!res.ok) throw new Error('sample unavailable');
+      validateAndSetFile(new File([await res.text()], 'SAMPLE-performance.csv', { type: 'text/csv' }));
+    } catch {
+      setError('Could not load the sample file.');
+    }
+  };
+
   const removeFile = () => {
     setSelectedFile(null);
     setError('');
@@ -78,27 +87,14 @@ const FileAnalyzer: React.FC = () => {
     setError('');
 
     try {
-      const formData = new FormData();
-      formData.append('file', selectedFile);
-
-      const backendRes = await fetch(`${API_BASE_URL}/api/analyze/upload`, {
-        method: 'POST',
-        headers: await getApiAuthHeaders(),
-        body: formData,
-      });
-
-      if (!backendRes.ok) {
-        const errorData = await backendRes.json().catch(() => null);
-        throw new Error(errorData?.error || `Analysis failed (${backendRes.status}).`);
-      }
-
-      const analysis = await backendRes.json();
+      const stats = analyzeCsv(await selectedFile.text());
 
       addAnalysisResult(
         selectedFile.name,
-        analysis.fileType || selectedFile.type,
+        selectedFile.type || 'text/csv',
         formatFileSize(selectedFile.size),
-        Array.isArray(analysis.analysis1) ? analysis.analysis1 : []
+        stats.filter((stat) => stat.weak).map((stat) => stat.topic),
+        stats
       );
 
       addToast('Analysis complete!', 'success');
@@ -127,8 +123,9 @@ const FileAnalyzer: React.FC = () => {
             <input ref={fileInputRef} type="file" accept=".csv" aria-label="Choose a performance CSV file" className="hidden" onChange={handleFileChange} />
             <span className="analyzer-upload-icon material-symbols-outlined" aria-hidden="true">upload_file</span>
             <p className="tool-eyebrow">DROP YOUR DATA HERE</p><h3>Bring in a CSV</h3>
-            <p className="analyzer-drop-copy">Drag a file into this area, or browse your device. CSV files up to 10 MB are supported.</p>
+            <p className="analyzer-drop-copy">Drag a file into this area, or browse your device. Needs Topic, Correct (0 or 1) and Time_Taken (seconds) columns. The file stays in your browser.</p>
             <button type="button" aria-label="Browse for CSV file" className="swiss-btn-primary" onClick={() => fileInputRef.current?.click()}>Browse files</button>
+            <button type="button" className="mt-3 text-sm underline text-on-surface-variant" onClick={() => void loadSample()}>Try a sample file (sample data)</button>
             <span className="analyzer-file-note">.CSV <i>·</i> MAX 10 MB</span>
           </div>
           {error && <div className="tool-error-banner" role="alert"><span className="material-symbols-outlined" aria-hidden="true">error</span><p>{error}</p></div>}
@@ -137,7 +134,7 @@ const FileAnalyzer: React.FC = () => {
         </section>
         <section className="analyzer-results-column" aria-label="Analysis results">
           <div className="tool-section-heading"><span className="tool-section-number">{String(analysisResults.length).padStart(2, '0')}</span><div><p className="tool-eyebrow">SAVED IN YOUR INDEX</p><h3>Analysis notes</h3></div></div>
-          {analysisResults.length === 0 ? <div className="tool-empty-card analyzer-empty-card"><span className="material-symbols-outlined" aria-hidden="true">query_stats</span><div><h4>Your next insight starts here</h4><p>Upload a performance CSV to see the topics that deserve another look. Results stay in this workspace.</p></div></div> : <div className="analyzer-result-list">{[...analysisResults].reverse().map((result: AnalysisResult, resultIndex) => <article key={result.id} className="analyzer-result-card"><header><span className="analyzer-result-index">{String(analysisResults.length - resultIndex).padStart(2, '0')}</span><div className="analyzer-result-file"><strong title={result.fileName}>{result.fileName}</strong><span>{result.fileType} <i>·</i> {result.fileSize}</span></div><time>{result.timestamp.toLocaleDateString()}</time></header><div className="analyzer-topic-heading"><span>TOPICS TO REVIEW</span><span>{String(result.analysisData.length).padStart(2, '0')}</span></div>{result.analysisData.length ? <ul>{result.analysisData.map((topic: string, index: number) => <li key={`${topic}-${index}`}><span className="analyzer-topic-name"><i />{topic}</span><button type="button" onClick={() => navigateToVideoRecommender(topic)} aria-label={`Recommend videos for ${topic}`}>Find a lesson <span className="material-symbols-outlined" aria-hidden="true">arrow_outward</span></button></li>)}</ul> : <p className="analyzer-no-topics">No weak topics found. Great job!</p>}</article>)}</div>}
+          {analysisResults.length === 0 ? <div className="tool-empty-card analyzer-empty-card"><span className="material-symbols-outlined" aria-hidden="true">query_stats</span><div><h4>Your next insight starts here</h4><p>Upload a performance CSV to see the topics that deserve another look. Results stay in this workspace.</p></div></div> : <div className="analyzer-result-list">{[...analysisResults].reverse().map((result: AnalysisResult, resultIndex) => <article key={result.id} className="analyzer-result-card"><header><span className="analyzer-result-index">{String(analysisResults.length - resultIndex).padStart(2, '0')}</span><div className="analyzer-result-file"><strong title={result.fileName}>{result.fileName}</strong><span>{result.fileType} <i>·</i> {result.fileSize}</span></div><time>{result.timestamp.toLocaleDateString()}</time></header><div className="analyzer-topic-heading"><span>TOPICS TO REVIEW</span><span>{String(result.analysisData.length).padStart(2, '0')}</span></div>{result.analysisData.length ? <ul>{result.analysisData.map((topic: string, index: number) => <li key={`${topic}-${index}`}><span className="analyzer-topic-name"><i />{topic}</span><button type="button" onClick={() => navigateToVideoRecommender(topic)} aria-label={`Recommend videos for ${topic}`}>Find a lesson <span className="material-symbols-outlined" aria-hidden="true">arrow_outward</span></button></li>)}</ul> : <p className="analyzer-no-topics">No weak topics found. Great job!</p>}{result.topicStats && <div className="mt-3 overflow-x-auto"><table className="w-full text-left text-xs"><caption className="mb-1 text-left text-on-surface-variant">Weak = accuracy under {WEAK_ACCURACY * 100}% and average time over {SLOW_SECONDS}s</caption><thead><tr><th>Topic</th><th>Questions</th><th>Accuracy</th><th>Avg time</th></tr></thead><tbody>{result.topicStats.map((stat) => <tr key={stat.topic} className={stat.weak ? 'font-semibold text-primary' : ''}><td className="pr-2">{stat.topic}{stat.weak ? ' (weak)' : ''}</td><td>{stat.total}</td><td>{Math.round(stat.accuracy * 100)}%</td><td>{Math.round(stat.averageTime)}s</td></tr>)}</tbody></table></div>}</article>)}</div>}
         </section>
       </div>
     </div>
